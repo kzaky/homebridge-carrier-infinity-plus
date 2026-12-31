@@ -61,7 +61,7 @@
     "typescript-retry-decorator": "^2.6.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.2",
+    "@eslint/js": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.10.5",
     "@types/object-hash": "^3.0.6",
