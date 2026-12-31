@@ -145,10 +145,14 @@ for (const version of (process.env.BOOT_HOMEBRIDGE ?? '1,2').split(',')) {
           .find((c) => c.type.split('-')[0].replace(/^0+/, '') === type);
         return accessory && { aid: accessory.aid, room: find('11'), target: find('35') };
       };
-      app.shows = async (setpoint) => {
+      // The original plugin loads a new tile's values only once HomeKit asks.
+      app.shows = async (setpoint, ask = false) => {
         let tile;
         for (let i = 0; i < 40; i++) {
           tile = await app.tile();
+          if (tile && ask) {
+            await http('GET', `/characteristics?id=${tile.aid}.${tile.room.iid},${tile.aid}.${tile.target.iid}`);
+          }
           if (tile?.target.value === setpoint && tile.room.value === 20.5) {
             return tile;
           }
@@ -183,7 +187,7 @@ for (const version of (process.env.BOOT_HOMEBRIDGE ?? '1,2').split(',')) {
       const cloud = await startCloud();
       const store = storage();
       let app = await start(OLD, store, cloud, account);
-      const before = await app.shows(50); // the bug
+      const before = await app.shows(50, true); // the bug
       await app.stop();
       const saved = tiles(store);
 

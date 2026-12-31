@@ -108,6 +108,8 @@ export abstract class CharacteristicWrapper extends Wrapper {
       this.system.events.on(SUBSCRIPTION.CONFIG, update);
       this.system.events.on(SUBSCRIPTION.CONFIG_MUTATE, update);
       this.system.events.on(SUBSCRIPTION.STATUS, update);
+      // Load the real value now, not when someone first opens HomeKit.
+      update();
     }
     if (this.set) {
       const set = this.set;

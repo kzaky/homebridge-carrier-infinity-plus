@@ -1,3 +1,4 @@
+import { SUBSCRIPTION } from './api/constants';
 import { Service } from 'homebridge';
 
 import { CarrierInfinityHomebridgePlatform } from './platform';
@@ -46,6 +47,8 @@ export class ThermostatAccessory extends BaseAccessory {
       safeSetProps(this.service.getCharacteristic(this.platform.Characteristic.TargetTemperature), bound_props);
       safeSetProps(this.service.getCharacteristic(this.platform.Characteristic.CoolingThresholdTemperature), bound_props);
       safeSetProps(this.service.getCharacteristic(this.platform.Characteristic.HeatingThresholdTemperature), bound_props);
+      // New limits may have moved the values. Show the real ones again.
+      this.system.events.emit(SUBSCRIPTION.CONFIG);
       // setting name explicitly is needed to not lose the word 'thermostat'
       this.service.setCharacteristic(this.platform.Characteristic.Name, this.accessory.displayName);
     });

@@ -104,7 +104,7 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
     const systemCount = systems.length;
     for (const serialNumber of systems) {
       // Create system api object, and save for later reference
-      const system = new SystemModelGraphQL(this.infinity_client, serialNumber);
+      const system = this.systems[serialNumber] ?? new SystemModelGraphQL(this.infinity_client, serialNumber);
       this.systems[serialNumber] = system;
 
       // Add system based accessories

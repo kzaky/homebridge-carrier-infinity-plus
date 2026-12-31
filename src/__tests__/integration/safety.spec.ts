@@ -80,6 +80,12 @@ describe('thermostat safety, on real HAP characteristics', () => {
     expect(t.service.getCharacteristic(TargetTemperature).props).toMatchObject({ minValue: 10, maxValue: 32.2 });
   });
 
+  test('a new tile has its real values without being asked', async () => {
+    const t = await setup();
+    expect(t.service.getCharacteristic(CurrentTemperature).value).toBe(20.5);
+    expect(t.service.getCharacteristic(TargetTemperature).value).toBe(19);
+  });
+
   test('a Fahrenheit system shows converted values even if config reports C', async () => {
     const t = await setup({ unit: 'F', configUnit: 'C', setpoint: '66', room: '68' });
     expect(await t.read(CurrentTemperature)).toBe(20);
@@ -108,6 +114,14 @@ describe('thermostat safety, on real HAP characteristics', () => {
     await expect(t.system.config.setZoneActivityManualHold('1', null, value, '')).rejects.toThrow('outside');
     await jest.advanceTimersByTimeAsync(20_000);
     expect(t.sent()).toEqual([]);
+  });
+
+  test('the gap kept between heating and cooling cannot leave the limits', async () => {
+    const t = await setup();
+    await t.system.config.setZoneActivityManualHold('1', null, 32, '');
+    await jest.advanceTimersByTimeAsync(20_000);
+    expect(t.sent()).toEqual([]);
+    expect(t.system.config.mutations).toEqual([]);
   });
 
   test.each([[undefined], [''], ['X']])('unit %p: nothing is shown wrongly or sent', async (unit) => {

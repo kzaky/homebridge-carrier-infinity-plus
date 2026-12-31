@@ -57,6 +57,7 @@ This is a community-maintained fork of [homebridge-carrier-infinity](https://git
 
 - **Don't use it as your only freeze protection.** Set that on the thermostat itself, so it works without the internet.
 - **A change can take a minute or two** to reach the thermostat.
+- **Readings refresh when you open Apple Home,** and otherwise every 30 minutes, so an automation based on temperature can start late.
 
 ## Credits
 
