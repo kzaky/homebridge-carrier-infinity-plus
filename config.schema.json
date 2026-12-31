@@ -17,6 +17,11 @@
         "required": true,
         "default": ""
       },
+      "allowChanges": {
+        "title": "Allow changes from HomeKit",
+        "type": "boolean",
+        "default": false
+      },
       "holdBehavior": {
         "title": "Hold Behavior",
         "type": "string",
@@ -99,6 +104,11 @@
       "type": "fieldset",
       "title": "Thermostats",
       "items": [
+        {
+          "type": "help",
+          "helpvalue": "<h5>Allow Changes</h5><em class='primary-text'>While this is off, the plugin only shows readings and never changes your thermostat. Check that the temperatures in HomeKit are right before you turn it on.</em>"
+        },
+        "allowChanges",
         {
           "type": "help",
           "helpvalue": "<h5>Hold Behavior</h5><em class='primary-text'>Control how changes made via HomeKit interact with the activity schedules of your thermostat. <a href='https://github.com/grivkees/homebridge-carrier-infinity/wiki/Configuration#hold-behavior'>More details</a>.</em>"

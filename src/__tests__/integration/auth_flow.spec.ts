@@ -138,6 +138,7 @@ describe('Auth flow integration', () => {
     test('initial login acquires tokens via assistedLogin', async () => {
       mockNoAuthPost.mockResolvedValueOnce(makeLoginResponse('my-token', 'my-refresh'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
 
       await client.refreshToken();
 
@@ -151,6 +152,7 @@ describe('Auth flow integration', () => {
     test('authenticated requests include Bearer token after login', async () => {
       mockNoAuthPost.mockResolvedValueOnce(makeLoginResponse('my-access-token', 'my-refresh'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
 
       await client.refreshToken();
 
@@ -164,6 +166,7 @@ describe('Auth flow integration', () => {
     test('query sends authenticated POST after login', async () => {
       mockNoAuthPost.mockResolvedValue(makeLoginResponse('qt', 'rt'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
 
       const queryData = { infinitySystems: [{ profile: { serial: 'SN123' } }] };
       mockAuthPost.mockResolvedValueOnce({ data: { data: queryData } });
@@ -180,6 +183,7 @@ describe('Auth flow integration', () => {
     test('mutate sends authenticated POST after login', async () => {
       mockNoAuthPost.mockResolvedValue(makeLoginResponse());
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
 
       const mutationResult = { updateInfinityConfig: { etag: 'e1' } };
       mockAuthPost.mockResolvedValueOnce({ data: { data: mutationResult } });
@@ -201,6 +205,7 @@ describe('Auth flow integration', () => {
     test('refreshes through fetchAccessToken when the token expired', async () => {
       mockNoAuthPost.mockResolvedValueOnce(expiringLogin('initial-token', 'initial-refresh'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await client.refreshToken();
       await expire();
 
@@ -215,6 +220,7 @@ describe('Auth flow integration', () => {
     test('updates access token after refresh', async () => {
       mockNoAuthPost.mockResolvedValueOnce(expiringLogin('old-token', 'old-refresh'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await client.refreshToken();
       await expire();
 
@@ -229,6 +235,7 @@ describe('Auth flow integration', () => {
     test('uses the rotated refresh token next time', async () => {
       mockNoAuthPost.mockResolvedValueOnce(expiringLogin('tok1', 'ref1'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await client.refreshToken();
       await expire();
 
@@ -245,6 +252,7 @@ describe('Auth flow integration', () => {
     test('keeps the old refresh token when none is returned', async () => {
       mockNoAuthPost.mockResolvedValueOnce(expiringLogin('tok1', 'original-refresh'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await client.refreshToken();
       await expire();
 
@@ -266,6 +274,7 @@ describe('Auth flow integration', () => {
     test('falls back to assistedLogin when refresh throws', async () => {
       mockNoAuthPost.mockResolvedValueOnce(expiringLogin('token1', 'refresh1'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await client.refreshToken();
       await expire();
 
@@ -282,6 +291,7 @@ describe('Auth flow integration', () => {
     test('falls back to assistedLogin when Carrier rejects the refresh token', async () => {
       mockNoAuthPost.mockResolvedValueOnce(expiringLogin('token1', 'refresh1'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await client.refreshToken();
       await expire();
 
@@ -299,6 +309,7 @@ describe('Auth flow integration', () => {
     test('subsequent refresh uses new refresh token from fallback', async () => {
       mockNoAuthPost.mockResolvedValueOnce(expiringLogin('token1', 'refresh1'));
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await client.refreshToken();
       await expire();
 
@@ -344,12 +355,14 @@ describe('Auth flow integration', () => {
       });
 
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
       await expect(client.refreshToken()).rejects.toThrow('GraphQL errors during login');
     });
 
     test('network error during query propagates to caller', async () => {
       mockNoAuthPost.mockResolvedValue(makeLoginResponse());
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
 
       const networkError = new Error('Network Error');
       mockAuthPost.mockRejectedValueOnce(networkError);
@@ -360,6 +373,7 @@ describe('Auth flow integration', () => {
     test('GraphQL errors in query response are thrown', async () => {
       mockNoAuthPost.mockResolvedValue(makeLoginResponse());
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
 
       mockAuthPost.mockResolvedValueOnce({
         data: {
@@ -374,6 +388,7 @@ describe('Auth flow integration', () => {
     test('mutation with missing data throws', async () => {
       mockNoAuthPost.mockResolvedValue(makeLoginResponse());
       const client = new InfinityGraphQLClient('user', 'pass', mockLogger() as any);
+      client.allowChanges = true;
 
       mockAuthPost.mockResolvedValueOnce({ data: { data: null } });
 

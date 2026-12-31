@@ -36,6 +36,10 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
     }
 
     this.infinity_client = new InfinityGraphQLClient(config['username'], config['password'], this.log);
+    this.infinity_client.allowChanges = config['allowChanges'] === true;
+    if (!this.infinity_client.allowChanges) {
+      this.log.info('View-only: changes made in HomeKit will not be sent to the thermostat.');
+    }
     this.infinity_client.refreshToken().then(); // Speed up init by starting login right away
 
     this.api.on('didFinishLaunching', () => {

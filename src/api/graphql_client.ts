@@ -24,6 +24,9 @@ import { Logger } from 'homebridge';
 import { MemoizeExpiring } from 'typescript-memoize';
 import { Retryable, BackOffPolicy } from 'typescript-retry-decorator';
 
+// Without a timeout, one hung request holds the lock and blocks all later ones.
+const REQUEST_TIMEOUT_MS = 30 * 1000;
+
 /**
  * GraphQL Client for Carrier Infinity API
  *
@@ -38,6 +41,9 @@ export class InfinityGraphQLClient {
   private token_expires_in = 0;
   private token_acquired_at = 0;
 
+  // View-only until the user allows changes in the plugin settings.
+  public allowChanges = false;
+
   public axios: AxiosInstance;
   private axiosNoAuth: AxiosInstance;
 
@@ -49,6 +55,7 @@ export class InfinityGraphQLClient {
     // Create authenticated Axios instance (for GraphQL queries after login)
     this.axios = Axios.create({
       baseURL: INFINITY_GRAPHQL_ENDPOINT,
+      timeout: REQUEST_TIMEOUT_MS,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -58,6 +65,7 @@ export class InfinityGraphQLClient {
     // Create no-auth Axios instance (for login mutation)
     this.axiosNoAuth = Axios.create({
       baseURL: INFINITY_GRAPHQL_NO_AUTH_ENDPOINT,
+      timeout: REQUEST_TIMEOUT_MS,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -163,7 +171,7 @@ export class InfinityGraphQLClient {
   async forceRefreshToken(): Promise<void> {
     this.log.info('Attempting login / token refresh.');
 
-    // If we have a refresh token, try Okta first
+    // If we have a refresh token, try it first
     if (this.refresh_token) {
       try {
         await this.refreshTokenViaCarrier();
@@ -297,6 +305,10 @@ export class InfinityGraphQLClient {
    * @returns GraphQL response data
    */
   async mutate<T>(mutation: string, variables?: Record<string, unknown>): Promise<T> {
+    if (!this.allowChanges) {
+      throw new Error('Plugin is view-only');
+    }
+
     // Ensure we have a valid token
     await this.checkAuthExpiration();
 

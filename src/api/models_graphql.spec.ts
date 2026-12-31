@@ -25,6 +25,7 @@ import { ACTIVITY, STATUS, SYSTEM_MODE } from './constants';
 function mockGraphQLClient(overrides: Record<string, any> = {}) {
   return {
     username: 'testuser',
+    allowChanges: true,
     log: mockLogger(),
     query: jest.fn(),
     mutate: jest.fn(),
@@ -877,6 +878,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const status = mockSystemStatus();
     config.cfgem = 'F';
     status.cfgem = 'C';
+    jest.spyOn(model.config, 'getUnits').mockResolvedValue('C');
 
     await model.config.setZoneActivityManualHold('1', 20, 20, null);
     const input = model.config.mutations[0](config, status) as any;

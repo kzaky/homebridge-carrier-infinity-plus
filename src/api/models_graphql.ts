@@ -50,6 +50,16 @@ import {
 } from './graphql_operations';
 import { ACTIVITY, SYSTEM_MODE, STATUS, SUBSCRIPTION } from './constants';
 
+// Setpoints HomeKit may request, per unit (50-90F). Matches getTempBounds().
+const SETPOINT_LIMITS: Record<string, [number, number]> = { F: [50, 90], C: [10, 32.5] };
+
+function requireKnownUnit(unit: unknown): string {
+  if (unit !== 'F' && unit !== 'C') {
+    throw new Error(`Unknown temperature unit '${unit}' reported by the Carrier API`);
+  }
+  return unit;
+}
+
 /**
  * Base model for GraphQL API interactions
  *
@@ -439,9 +449,13 @@ export class SystemConfigModelReadOnlyGraphQL {
     await this.unified.fetch();
   }
 
+  /**
+   * Temperature unit, 'F' or 'C'. Throws on anything else: guessing the unit
+   * would show wrong temperatures and could send e.g. 20C as 20F.
+   */
   async getUnits(): Promise<string> {
     await this.fetch();
-    return this.unified.getStatus().cfgem;
+    return requireKnownUnit(this.unified.getStatus().cfgem);
   }
 
   async getTempBounds(): Promise<[number, number]> {
@@ -694,21 +708,28 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
         if (this.mutations.length === 0) {
           return;
         }
-
-        // Fetch fresh config to ensure we don't overwrite other data
-        await this.unified.forceFreshFetch();
-        const localConfig = JSON.parse(JSON.stringify(this.unified.getConfig()));
-        const status = this.unified.getStatus();
-
+        // Changes this push is responsible for. Later ones have their own push.
+        const batch = [...this.mutations];
         const executedInputs: (InfinityConfigInput | InfinityZoneActivityInput | InfinityZoneConfigInput)[] = [];
-        while (this.mutations.length > 0) {
-          const mutation = this.mutations.shift();
-          if (mutation) {
+
+        try {
+          // Fetch fresh config to ensure we don't overwrite other data
+          await this.unified.forceFreshFetch();
+          const localConfig = JSON.parse(JSON.stringify(this.unified.getConfig()));
+          const status = this.unified.getStatus();
+
+          for (const mutation of batch) {
             const input = mutation(localConfig, status);
             await this.executeMutation(input);
+            this.mutations = this.mutations.filter(m => m !== mutation);
             this.applyMutationToLocalConfig(input, localConfig);
             executedInputs.push(input);
           }
+        } finally {
+          // On failure, drop what was not sent. Left queued, it would block
+          // fetch() and be sent later along with an unrelated change. Done
+          // before the lock is released, so a waiting push can't send it.
+          this.mutations = this.mutations.filter(m => !batch.includes(m));
         }
 
         this.log.info('... pushing changes complete.');
@@ -741,7 +762,34 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
         const errorMessage = Axios.isAxiosError(e) ? (e as AxiosError).message : String(e);
         this.log.error('Failed to push updates: ', errorMessage);
       }
+      // Show HomeKit the thermostat's real values again.
+      this.events.emit(SUBSCRIPTION.CONFIG_MUTATE);
     }
+  }
+
+  // Refuse changes unless the user has allowed them in the plugin settings.
+  private requireChangesAllowed(): void {
+    if (!this.graphql_client.allowChanges) {
+      this.log.warn('Change from HomeKit ignored: the plugin is view-only. Turn on "Allow changes" in its settings to change this.');
+      throw new Error('Plugin is view-only');
+    }
+  }
+
+  // Refuse setpoints outside the limits for the thermostat's unit.
+  private async requireSafeSetpoints(setpoints: (number | null)[]): Promise<string | null> {
+    const requested = setpoints.filter((v): v is number => v !== null);
+    if (requested.length === 0) {
+      return null;
+    }
+    const unit = await this.getUnits();
+    const [min, max] = SETPOINT_LIMITS[unit];
+    for (const value of requested) {
+      if (!Number.isFinite(value) || value < min || value > max) {
+        this.log.error(`Refusing to set ${value}${unit}: outside the safe range ${min}-${max}${unit}.`);
+        throw new Error(`Setpoint ${value}${unit} is outside ${min}-${max}${unit}`);
+      }
+    }
+    return unit;
   }
 
   private async executeMutation(input: any): Promise<void> {
@@ -847,6 +895,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
   }
 
   async setMode(mode: string): Promise<void> {
+    this.requireChangesAllowed();
     this.log.debug('Setting mode to ' + mode);
 
     const m: ConfigMutationGraphQL = (config, status) => {
@@ -865,6 +914,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     activity: string,
     hold_until: string | null,
   ): Promise<void> {
+    this.requireChangesAllowed();
     this.log.debug(`Setting zone ${zone} activity to ${activity} until ${hold_until}`);
 
     const m: ConfigMutationGraphQL = (config, status) => {
@@ -888,6 +938,8 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     hold_until: string | null,
     fan: string | null = null,
   ): Promise<void> {
+    this.requireChangesAllowed();
+    const requested_unit = await this.requireSafeSetpoints([clsp, htsp]);
     this.log.debug(
       `Setting zone ${zone} to`,
       clsp ? `clsp=${clsp}` : '',
@@ -898,6 +950,9 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
 
     // First, update the MANUAL activity setpoints
     const m1: ConfigMutationGraphQL = (config, status) => {
+      if (requested_unit !== null && status.cfgem !== requested_unit) {
+        throw new Error(`Temperature unit changed from ${requested_unit} to ${status.cfgem} before the change was sent`);
+      }
       const zone_obj = config.zones.find(z => z.id === zone);
       const manual_activity = zone_obj?.activities.find(a => a.type === ACTIVITY.MANUAL);
 
@@ -950,6 +1005,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     humidifierTarget?: number,
     dehumidifierTarget?: number,
   ): Promise<void> {
+    this.requireChangesAllowed();
     this.log.debug(
       `Setting humidity for ${activity}:`,
       humidifier !== undefined ? `humidifier=${humidifier}` : '',

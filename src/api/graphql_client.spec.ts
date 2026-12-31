@@ -78,6 +78,7 @@ describe('InfinityGraphQLClient', () => {
     jest.clearAllMocks();
     log = mockLogger();
     client = new InfinityGraphQLClient('testuser', 'testpass', log);
+    client.allowChanges = true;
   });
 
   describe('constructor', () => {

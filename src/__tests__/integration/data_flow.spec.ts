@@ -146,6 +146,7 @@ describe('Integration: write flow', () => {
   beforeEach(async () => {
     jest.useFakeTimers();
     client = mockGraphQLClient();
+    client.allowChanges = true;
     client.query.mockResolvedValue(mockGetInfinitySystemsResponse());
     client.mutate.mockResolvedValue({ updateInfinityConfig: { etag: 'new' } });
     system = new SystemModelGraphQL(client, 'ABC123DEF456');
