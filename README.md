@@ -14,8 +14,6 @@ If the manufacturer's app works for you, you have what you need: the plugin uses
 [What's new](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CHANGELOG.md) ·
 [Contribute](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CONTRIBUTING.md)
 
-> **Beta.** Tested in real Homebridge against a simulated Carrier service, not yet on a real thermostat.
-
 ## Set it up
 
 You need [Homebridge](https://homebridge.io) 1.8 or newer, or 2, on Node.js 20, 22, 24 or 26.
