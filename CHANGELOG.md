@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1] - 2026-12-31
+
+Found by the Homebridge team while reviewing the plugin. Thank you!
+
+- After a restart, tiles say **No Response** until the plugin has connected to Carrier. Before, HomeKit could show a change as done while nothing was sent, such as turning the heating off while Carrier was down.
+- A wrong serial number under **Systems** no longer removes your tiles, with their rooms and automations. The log says which number to check.
+
 ## [1.12.0] - 2026-12-31
 
 The first stable release of this fork. [1.12.0-beta.1](#1120-beta1---2026-12-31) lists everything that changed from the original plugin: right setpoints on Celsius systems, clear **No Response** when Carrier is down, and view-only until you allow changes.

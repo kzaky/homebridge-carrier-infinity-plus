@@ -12,6 +12,7 @@ import { BaseAccessory } from './accessory_base';
 import { ComfortActivityAccessory } from './accessory_comfort_activity';
 import { InfinityGraphQLClient, LoginRefusedError } from './api/graphql_client';
 import { getZoneDisplayName } from './helpers';
+import { markNotReady } from './not_ready';
 
 export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin {
   public readonly Service: typeof Service = this.api.hap.Service;
@@ -55,6 +56,7 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
 
   configureAccessory(accessory: PlatformAccessory): void {
     this.restored_accessories[accessory.UUID] = accessory;
+    markNotReady(accessory, this.api.hap);
   }
 
   // Carrier or the internet may be down when Homebridge starts, such as after
@@ -92,6 +94,13 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
 
     // Filter systems by serial number if configured (#212)
     const allowedSystems: string[] = this.config['systems'] || [];
+    const unknownSystems = allowedSystems.filter(s => !systems.includes(s));
+    if (unknownSystems.length > 0) {
+      this.log.warn(
+        `Not on this account: ${unknownSystems.join(', ')}. Check the serial numbers in the plugin settings. ` +
+        'No tiles are removed until this is fixed.',
+      );
+    }
     if (allowedSystems.length > 0) {
       const filtered = systems.filter(s => allowedSystems.includes(s));
       const skipped = systems.filter(s => !allowedSystems.includes(s));
@@ -162,6 +171,11 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
           );
         }
       }
+    }
+
+    // A typo in a serial number must not remove that system's tiles.
+    if (unknownSystems.length > 0) {
+      return;
     }
 
     // Clean up cached accessories that were not discovered from the api
