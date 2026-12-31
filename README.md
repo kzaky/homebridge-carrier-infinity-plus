@@ -6,7 +6,7 @@
 
 If the manufacturer's app works for you, you have what you need: the plugin uses the same login. It works through their cloud, so it needs the internet.
 
-[![npm](https://img.shields.io/npm/v/homebridge-carrier-infinity-plus/beta?style=flat-square&logo=npm)](https://www.npmjs.com/package/homebridge-carrier-infinity-plus)
+[![npm](https://img.shields.io/npm/v/homebridge-carrier-infinity-plus?style=flat-square&logo=npm)](https://www.npmjs.com/package/homebridge-carrier-infinity-plus)
 [![ci](https://img.shields.io/github/actions/workflow/status/kzaky/homebridge-carrier-infinity-plus/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/kzaky/homebridge-carrier-infinity-plus/actions/workflows/ci.yml)
 [![licence](https://img.shields.io/github/license/kzaky/homebridge-carrier-infinity-plus?style=flat-square)](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/LICENSE)
 
@@ -30,7 +30,7 @@ Don't run both at once. It uses the same settings and the same tiles, so rooms a
 
 1. Back up Homebridge, and turn off automations that change the thermostat.
 2. Uninstall the old plugin **but keep its settings**. **Don't restart Homebridge yet:** without a Carrier plugin, it can delete your tiles.
-3. Install this plugin, choosing the newest beta, and restart Homebridge.
+3. Install this plugin and restart Homebridge.
 4. Compare the temperatures with the manufacturer's app before you turn on **Allow changes from HomeKit**.
 
 To go back, do the same the other way round. The old plugin has no view-only mode.
