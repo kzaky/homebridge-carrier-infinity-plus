@@ -1,7 +1,7 @@
 {
   "displayName": "Homebridge Carrier Infinity Plus",
   "name": "homebridge-carrier-infinity-plus",
-  "version": "1.12.0-beta.1",
+  "version": "1.12.0-beta.2",
   "description": "Homebridge plugin for Carrier Infinity / Bryant Evolution / ICP Brands Ion thermostats, with safety checks before anything is changed.",
   "license": "MIT",
   "repository": {
@@ -17,7 +17,6 @@
   },
   "main": "dist/index.js",
   "scripts": {
-    "commit": "git-cz",
     "lint": "eslint src/**.ts --max-warnings=0 && eslint src --quiet",
     "watch": "npm run build && npm link && nodemon",
     "build": "rimraf ./dist && tsc",
@@ -59,35 +58,26 @@
     "axios": "^1.23.0",
     "object-hash": "^3.0.0",
     "typescript-memoize": "^1.1.1",
-    "typescript-retry-decorator": "^2.5.3"
+    "typescript-retry-decorator": "^2.6.1"
   },
   "devDependencies": {
-    "@commitlint/cli": "^20.3.1",
-    "@commitlint/config-conventional": "^20.3.1",
-    "@commitlint/cz-commitlint": "^20.3.1",
     "@eslint/js": "^9.39.2",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.10.5",
     "@types/object-hash": "^3.0.6",
     "@typescript-eslint/eslint-plugin": "^8.54.0",
     "@typescript-eslint/parser": "^8.54.0",
-    "commitizen": "^4.3.1",
     "eslint": "^9.39.2",
     "eslint-plugin-spellcheck": "^0.0.20",
     "homebridge": "^1.11.1",
-    "jest": "^30.2.0",
+    "jest": "^30.5.2",
     "json-to-ts": "^2.1.0",
     "nodemon": "^3.1.11",
     "rimraf": "^6.1.2",
-    "ts-jest": "^29.4.6",
+    "ts-jest": "^29.4.16",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.54.0"
-  },
-  "config": {
-    "commitizen": {
-      "path": "./node_modules/@commitlint/cz-commitlint"
-    }
   },
   "homepage": "https://github.com/kzaky/homebridge-carrier-infinity-plus#readme",
   "author": "kzaky",

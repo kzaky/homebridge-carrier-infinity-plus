@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0-beta.2] - 2026-12-31
+
+The plugin works the same as in 1.12.0-beta.1.
+
+- First release published automatically from GitHub, with npm provenance.
+- Updated the package that retries sign-ins.
+
 ## [1.12.0-beta.1] - 2026-12-31
 
 First release of this fork, based on homebridge-carrier-infinity 1.11.4.

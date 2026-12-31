@@ -8,6 +8,12 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    ignore:
+      # Match the oldest Node.js we support, and what typescript-eslint supports.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       production-dependencies:
         dependency-type: "production"
@@ -23,10 +29,6 @@ updates:
           - "jest"
           - "@types/jest"
           - "ts-jest"
-      commit-tools:
-        patterns:
-          - "commitizen"
-          - "@commitlint/*"
       type-definitions:
         patterns:
           - "@types/*"
