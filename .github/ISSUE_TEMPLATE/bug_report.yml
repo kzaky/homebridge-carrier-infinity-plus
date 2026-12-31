@@ -1,0 +1,46 @@
+name: Something isn't working
+description: A reading is wrong, a change does nothing, or setup fails.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: HomeKit shows "Heat to 50", but the thermostat is set to 19.
+    validations: { required: true }
+  - type: dropdown
+    id: app
+    attributes:
+      label: Does it work in the Carrier, Bryant or Ion app?
+      options: ["Yes", "No", "I haven't tried"]
+    validations: { required: true }
+  - type: dropdown
+    id: unit
+    attributes:
+      label: Is the thermostat set to °F or °C?
+      options: ["°F", "°C"]
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: Brand and number of zones
+      placeholder: Carrier Infinity, 1 zone
+  - type: input
+    id: versions
+    attributes:
+      label: Plugin, Homebridge and Node.js versions
+      placeholder: Plugin 1.12.0, Homebridge 2.6.0, Node.js 24
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines around the problem (optional)
+      description: Remove your email, serial numbers, tokens and address first.
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private details
+      options:
+        - label: I didn't paste a log, or I removed my personal details and serial numbers from it.
+          required: true

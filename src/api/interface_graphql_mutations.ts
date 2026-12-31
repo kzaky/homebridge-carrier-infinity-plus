@@ -152,6 +152,7 @@ export interface GraphQLError {
   message: string;
   locations?: { line: number; column: number }[];
   path?: (string | number)[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   extensions?: Record<string, any>;
 }
 

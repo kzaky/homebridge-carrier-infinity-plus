@@ -1,0 +1,9 @@
+name: Suggest something
+description: An idea for the plugin.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+    validations: { required: true }

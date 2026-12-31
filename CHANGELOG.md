@@ -1,0 +1,25 @@
+# Changelog
+
+## [1.12.0-beta.1] - 2026-12-31
+
+First release of this fork, based on homebridge-carrier-infinity 1.11.4.
+
+### Safer
+
+- The plugin is view-only until you turn on **Allow changes from HomeKit**.
+- It never guesses the temperature unit. If Carrier doesn't clearly say °F or °C, readings aren't updated and changes are refused.
+- Setpoints outside 50-90 °F (10-32.5 °C) are refused.
+- A change that fails is dropped, not sent later along with a different one.
+- A failed token refresh no longer writes your sign-in token to the log. (Klaus Fechner, [#643](https://github.com/grivkees/homebridge-carrier-infinity/pull/643))
+- A refused sign-in is not repeated within minutes, which could lock your account.
+
+### Fixed
+
+- Celsius systems no longer show setpoints as 50 °C or higher. (Klaus Fechner, [#640](https://github.com/grivkees/homebridge-carrier-infinity/pull/640))
+- The temperature unit comes from the thermostat's status. (epaul6, [#644](https://github.com/grivkees/homebridge-carrier-infinity/pull/644))
+- Token refresh goes through Carrier's own service. (Zack Katz)
+- Holds "until the next activity" skip schedule periods that are switched off. (Zack Katz)
+- If Carrier or your internet is down when Homebridge starts, the plugin keeps trying and your tiles stay.
+- An empty answer from Carrier no longer deletes your tiles.
+- Tiles show **No Response** when Carrier has stopped answering, instead of an old temperature.
+- Requests time out after 30 seconds instead of blocking later ones.

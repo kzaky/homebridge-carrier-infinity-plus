@@ -156,6 +156,7 @@ export default tseslint.config(
       ],
       'comma-dangle': ['warn', 'always-multiline'],
       'dot-notation': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { 'argsIgnorePattern': '^_' }],
       'eqeqeq': 'warn',
       'curly': ['warn', 'all'],
       'brace-style': ['warn'],

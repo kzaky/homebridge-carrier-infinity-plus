@@ -6,6 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is a Homebridge plugin for Carrier Infinity / Bryant Evolution / ICP Brands Ion thermostats. It communicates directly with the Carrier/Bryant cloud API (not requiring Infinitude/Infinitive) and exposes thermostat controls, sensors, and activities to HomeKit.
 
+## Safety rules
+
+- Tests use the simulated Carrier service only, never the real one.
+- Anything that changes a thermostat must respect `allowChanges`, the unit check and the setpoint limits in `src/api/models_graphql.ts`.
+- Never log tokens or passwords.
+
+`npm run test:boot` starts the packed plugin in real Homebridge 1 and 2. See [CONTRIBUTING.md](CONTRIBUTING.md) for releasing.
+
 ## Development Commands
 
 ```bash
@@ -20,9 +28,6 @@ npm test
 
 # Watch mode (auto-rebuild and relink to local Homebridge)
 npm run watch
-
-# Relink plugin to local Homebridge instance
-npm run relink
 
 # Generate TypeScript interfaces from XML test data
 npm run xml2ts
@@ -172,11 +177,9 @@ The plugin supports multiple thermostat hold modes (forever, until next activity
 - See [.eslintrc](.eslintrc) for full rules
 - Must pass with 0 warnings for builds
 
-## Semantic Release
+## Releasing
 
-- Uses conventional commits (commitizen configured)
-- Branches: `master` (next channel), `beta` (prerelease)
-- Automated via GitHub Actions
+See [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ## Important Notes
 

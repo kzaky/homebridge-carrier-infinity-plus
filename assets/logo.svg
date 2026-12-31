@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="cip-logo-title">
+  <title id="cip-logo-title">A house with a thermostat dial inside, blue on the cool side and orange on the warm side</title>
+  <rect width="512" height="512" rx="112" fill="#17324D"/>
+  <path d="M256 66 448 226V398a46 46 0 0 1-46 46H110a46 46 0 0 1-46-46V226Z" fill="#fff" stroke="#fff" stroke-width="28" stroke-linejoin="round"/>
+  <g fill="none" stroke-width="40" stroke-linecap="round">
+    <path d="M181 383A106 106 0 0 1 256 202" stroke="#2D9CDB"/>
+    <path d="M331 383A106 106 0 0 0 256 202" stroke="#F2762E"/>
+  </g>
+  <circle cx="256" cy="308" r="50" fill="#17324D"/>
+  <path d="M256 308 309 255" stroke="#17324D" stroke-width="26" stroke-linecap="round"/>
+</svg>

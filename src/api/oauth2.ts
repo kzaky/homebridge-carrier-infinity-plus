@@ -50,6 +50,7 @@ export class OAuth2Headers {
     token_type: string = 'Bearer',
   ): InternalAxiosRequestConfig {
     if (!config.headers) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       config.headers = {} as any;
     }
 

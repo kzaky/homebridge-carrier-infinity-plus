@@ -154,4 +154,24 @@ describe('thermostat safety, on real HAP characteristics', () => {
     await jest.advanceTimersByTimeAsync(20_000);
     expect(t.sent().map((i: any) => i.mode)).toEqual(['cool', 'heat']);
   });
+
+  test('shows No Response while Carrier is unreachable, then recovers', async () => {
+    const t = await setup();
+    await t.read(TargetTemperature);
+    const online = t.client.query.getMockImplementation();
+    t.client.query.mockImplementation(async () => {
+      throw new Error('ETIMEDOUT');
+    });
+    const target = t.service.getCharacteristic(TargetTemperature);
+    await jest.advanceTimersByTimeAsync(60_000);
+    await t.read(TargetTemperature); // first failure: still shows the last value
+    await jest.advanceTimersByTimeAsync(60_000);
+    await t.read(TargetTemperature);
+    await expect(target.handleGetRequest()).rejects.toBe(hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    t.client.query.mockImplementation(online);
+    await jest.advanceTimersByTimeAsync(10 * 60_000);
+    await target.handleGetRequest().catch(() => undefined);
+    await jest.advanceTimersByTimeAsync(100);
+    expect(await t.read(TargetTemperature)).toBe(19);
+  });
 });
