@@ -5,6 +5,7 @@ import { mockSystemModel } from './__mocks__/system_model';
 
 // Mock the GraphQL client module
 jest.mock('./api/graphql_client', () => ({
+  LoginRefusedError: class extends Error {},
   InfinityGraphQLClient: jest.fn().mockImplementation(() => ({
     refreshToken: jest.fn().mockResolvedValue(undefined),
     username: 'testuser',
@@ -176,9 +177,10 @@ describe('CarrierInfinityHomebridgePlatform', () => {
       );
     });
 
-    test('calls refreshToken immediately to speed up init', () => {
-      const { platform } = createPlatform();
-      expect(platform.infinity_client.refreshToken).toHaveBeenCalled();
+    test('without credentials nothing is requested', () => {
+      const { platform, api } = createPlatform({ username: '', password: '' });
+      getDidFinishLaunchingCallback(api as any)();
+      expect(platform.infinity_client.refreshToken).not.toHaveBeenCalled();
     });
 
     test('registers didFinishLaunching listener on api', () => {
@@ -353,6 +355,32 @@ describe('CarrierInfinityHomebridgePlatform', () => {
       await platform.discoverSystems();
 
       expect(api.unregisterPlatformAccessories).not.toHaveBeenCalled();
+    });
+
+    test('an empty system list does not remove tiles', async () => {
+      const { platform, api } = createPlatform();
+      platform.configureAccessory(mockPlatformAccessory('Hallway', 'uuid-1') as any);
+      mockGetSystems.mockResolvedValueOnce([]);
+      await expect(platform.discoverSystems()).rejects.toThrow('no systems');
+      expect(api.unregisterPlatformAccessories).not.toHaveBeenCalled();
+      expect(platform.restored_accessories['uuid-1']).toBeDefined();
+    });
+
+    test('keeps trying when Carrier is down at startup, without adding tiles twice', async () => {
+      jest.useFakeTimers();
+      try {
+        const { platform, api } = createPlatform();
+        mockGetSystems.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+        getDidFinishLaunchingCallback(api as any)();
+        await jest.advanceTimersByTimeAsync(5 * 60 * 1000 - 1);
+        expect(api.registerPlatformAccessories).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(10 * 60 * 1000 + 2);
+        expect(api.registerPlatformAccessories).toHaveBeenCalledTimes(1);
+        await platform.discoverSystems();
+        expect(api.registerPlatformAccessories).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     test('handles API errors during discovery gracefully', async () => {

@@ -10,7 +10,7 @@ import {
 import { EnvSensorAccessory } from './accessory_envsensor';
 import { BaseAccessory } from './accessory_base';
 import { ComfortActivityAccessory } from './accessory_comfort_activity';
-import { InfinityGraphQLClient } from './api/graphql_client';
+import { InfinityGraphQLClient, LoginRefusedError } from './api/graphql_client';
 import { getZoneDisplayName } from './helpers';
 
 export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin {
@@ -25,6 +25,7 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
   // carrier/bryant api
   public infinity_client: InfinityGraphQLClient;
   public systems: Record<string, SystemModelGraphQL> = {};
+  private retry_timer?: NodeJS.Timeout;
 
   constructor(
     public readonly log: Logger,
@@ -40,13 +41,13 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
     if (!this.infinity_client.allowChanges) {
       this.log.info('View-only: changes made in HomeKit will not be sent to the thermostat.');
     }
-    this.infinity_client.refreshToken().then(); // Speed up init by starting login right away
 
     this.api.on('didFinishLaunching', () => {
-      this.discoverSystems().then().catch(error => {
-        this.log.error('Could not discover devices: ' + error.message);
-      });
+      if (config['username'] && config['password']) {
+        this.discoverWithRetry();
+      }
     });
+    this.api.on('shutdown', () => clearTimeout(this.retry_timer));
 
     // Note: GraphQL API does not require periodic activate() calls
     // Data is kept fresh via periodic fetch() calls in SystemModel
@@ -56,12 +57,38 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
     this.restored_accessories[accessory.UUID] = accessory;
   }
 
+  // Carrier or the internet may be down when Homebridge starts, such as after
+  // a power cut. Cached tiles stay in place while we keep trying.
+  private async discoverWithRetry(attempt = 1): Promise<void> {
+    try {
+      await this.discoverSystems();
+    } catch (error) {
+      // Try a refused sign-in rarely, so it doesn't lock the account.
+      const minutes = error instanceof LoginRefusedError ? 60 : Math.min(5 * attempt, 30);
+      this.log.error(
+        `Could not discover devices: ${error instanceof Error ? error.message : String(error)}. Trying again in ${minutes} minutes.`,
+      );
+      this.retry_timer = setTimeout(() => this.discoverWithRetry(attempt + 1), minutes * 60 * 1000);
+    }
+  }
+
   async discoverSystems(): Promise<void> {
+    // A try that failed halfway may have added some already. Reuse them.
+    for (const id in this.accessories) {
+      this.restored_accessories[id] = this.accessories[id].accessory;
+    }
+
     // Login / wait for login token to appear
     await this.infinity_client.refreshToken();
 
     // Query for systems, start adding accessories
     let systems = await new LocationsModelGraphQL(this.infinity_client).getSystems();
+
+    // Removing tiles also removes their rooms and automations, so don't do it
+    // because of an empty answer.
+    if (systems.length === 0) {
+      throw new Error('Carrier listed no systems for this account');
+    }
 
     // Filter systems by serial number if configured (#212)
     const allowedSystems: string[] = this.config['systems'] || [];

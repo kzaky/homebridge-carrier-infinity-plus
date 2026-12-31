@@ -21,11 +21,13 @@ import {
 
 import Axios, { AxiosInstance } from 'axios';
 import { Logger } from 'homebridge';
-import { MemoizeExpiring } from 'typescript-memoize';
 import { Retryable, BackOffPolicy } from 'typescript-retry-decorator';
 
 // Without a timeout, one hung request holds the lock and blocks all later ones.
 const REQUEST_TIMEOUT_MS = 30 * 1000;
+
+/** Carrier answered and refused the sign-in, such as for a wrong password. */
+export class LoginRefusedError extends Error {}
 
 /**
  * GraphQL Client for Carrier Infinity API
@@ -164,6 +166,8 @@ export class InfinityGraphQLClient {
    */
   @Retryable({
     maxAttempts: 5,
+    // Repeating a refused sign-in could lock the account.
+    doRetry: (e) => !(e instanceof LoginRefusedError),
     backOffPolicy: BackOffPolicy.ExponentialBackOffPolicy,
     backOff: 1000,
     exponentialOption: { maxInterval: 5 * 60 * 1000, multiplier: 5 },
@@ -250,7 +254,7 @@ export class InfinityGraphQLClient {
     const result = response.data.data?.assistedLogin;
     if (!result || !result.success) {
       const errorMessage = result?.errorMessage || 'Unknown error';
-      throw new Error(`assistedLogin failed: ${errorMessage}`);
+      throw new (result ? LoginRefusedError : Error)(`assistedLogin failed: ${errorMessage}`);
     }
 
     // Extract tokens

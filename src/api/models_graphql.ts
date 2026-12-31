@@ -93,6 +93,11 @@ abstract class BaseModelGraphQL {
     );
   }
 
+  /** Two failures in a row: what we have may be old. */
+  get isUnreachable(): boolean {
+    return this.consecutiveFailures >= 2;
+  }
+
   /** Whether initial data has been successfully loaded */
   get isDataAvailable(): boolean {
     return this.data_object !== undefined;
@@ -770,8 +775,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
   // Refuse changes unless the user has allowed them in the plugin settings.
   private requireChangesAllowed(): void {
     if (!this.graphql_client.allowChanges) {
-      this.log.warn('Change from HomeKit ignored: the plugin is view-only. Turn on "Allow changes" in its settings to change this.');
-      throw new Error('Plugin is view-only');
+      throw new Error('the plugin is view-only. To change that, turn on "Allow changes from HomeKit" in its settings.');
     }
   }
 
@@ -785,13 +789,13 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     const [min, max] = SETPOINT_LIMITS[unit];
     for (const value of requested) {
       if (!Number.isFinite(value) || value < min || value > max) {
-        this.log.error(`Refusing to set ${value}${unit}: outside the safe range ${min}-${max}${unit}.`);
         throw new Error(`Setpoint ${value}${unit} is outside ${min}-${max}${unit}`);
       }
     }
     return unit;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private async executeMutation(input: any): Promise<void> {
     // Determine mutation type based on input properties
     const isSystemConfig = 'mode' in input ||
@@ -898,7 +902,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     this.requireChangesAllowed();
     this.log.debug('Setting mode to ' + mode);
 
-    const m: ConfigMutationGraphQL = (config, status) => {
+    const m: ConfigMutationGraphQL = (_config, _status) => {
       return {
         serial: this.unified.serialNumber,
         mode,
@@ -917,7 +921,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     this.requireChangesAllowed();
     this.log.debug(`Setting zone ${zone} activity to ${activity} until ${hold_until}`);
 
-    const m: ConfigMutationGraphQL = (config, status) => {
+    const m: ConfigMutationGraphQL = (_config, _status) => {
       return {
         serial: this.unified.serialNumber,
         zoneId: zone,
@@ -984,7 +988,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     };
 
     // Then, set hold to MANUAL activity
-    const m2: ConfigMutationGraphQL = (config, status) => {
+    const m2: ConfigMutationGraphQL = (_config, _status) => {
       return {
         serial: this.unified.serialNumber,
         zoneId: zone,
@@ -1022,6 +1026,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
       const currentHumidityConfig = config?.[activityKey] || {};
 
       // Start with a complete copy of current config, then apply changes
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const humidityInput: any = { ...currentHumidityConfig };
 
       // Apply explicit changes
@@ -1083,6 +1088,10 @@ export class SystemModelGraphQL {
   public events: EventEmitter = new EventEmitter().setMaxListeners(100);
 
   private unified: UnifiedSystemModelGraphQL;
+
+  get isUnreachable(): boolean {
+    return this.unified.isUnreachable;
+  }
 
   constructor(
     protected readonly graphql_client: InfinityGraphQLClient,

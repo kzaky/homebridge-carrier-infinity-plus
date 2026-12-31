@@ -12,19 +12,21 @@
     "url": "https://github.com/kzaky/homebridge-carrier-infinity-plus/issues"
   },
   "engines": {
-    "node": ">=18",
-    "homebridge": ">=1.2 || ^2.0.0-beta.0"
+    "node": "^20.10.0 || ^22 || ^24 || ^26",
+    "homebridge": "^1.8.0 || ^2.0.0-beta.0"
   },
   "main": "dist/index.js",
   "scripts": {
     "commit": "git-cz",
-    "lint": "eslint src/**.ts --max-warnings=0",
+    "lint": "eslint src/**.ts --max-warnings=0 && eslint src --quiet",
     "watch": "npm run build && npm link && nodemon",
     "build": "rimraf ./dist && tsc",
-    "prepublishOnly": "npm run lint && npm run build",
+    "prepublishOnly": "npm run lint && npm test && npm run build",
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "xml2ts": "find testdata/*.xml -exec sh -c 'node scripts/xml2ts.ts {} src/api/interface_$(basename {} .xml).ts' \\;"
+    "xml2ts": "find testdata/*.xml -exec sh -c 'node scripts/xml2ts.ts {} src/api/interface_$(basename {} .xml).ts' \\;",
+    "test:boot": "node scripts/boot-test.mjs",
+    "test:release": "node --experimental-strip-types --no-warnings --test scripts/release.test.mts"
   },
   "nodemonConfig": {
     "watch": [
@@ -41,12 +43,16 @@
     "homebridge-plugin",
     "homebridge",
     "homekit",
+    "supports-hap",
+    "category-thermostat",
     "thermostat",
+    "hvac",
+    "carrier",
     "carrier-infinity",
+    "bryant",
     "bryant-evolution",
-    "infinity",
-    "infinitude",
-    "infinitive"
+    "ion",
+    "infinity"
   ],
   "dependencies": {
     "async-mutex": "^0.5.0",
@@ -83,5 +89,17 @@
       "path": "./node_modules/@commitlint/cz-commitlint"
     }
   },
-  "homepage": "https://github.com/kzaky/homebridge-carrier-infinity-plus#readme"
+  "homepage": "https://github.com/kzaky/homebridge-carrier-infinity-plus#readme",
+  "author": "kzaky",
+  "files": [
+    "dist",
+    "config.schema.json",
+    "CHANGELOG.md"
+  ],
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/kzaky"
+    }
+  ]
 }

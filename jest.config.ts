@@ -3,6 +3,7 @@ export default async (): Promise<Config.InitialOptions> => {
   return {
     verbose: true,
     preset: 'ts-jest',
+    roots: ['<rootDir>/src'],
     modulePathIgnorePatterns: ['<rootDir>/dist/'],
     collectCoverage: false,
     coverageDirectory: 'coverage',

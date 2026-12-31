@@ -1,0 +1,211 @@
+name: publish
+
+# npm trusts this file name and the npm-publish environment. Don't rename them.
+# Safe to run again with the same tag: finished steps are skipped.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Do everything except upload and release.
+        type: boolean
+        default: true
+      tag:
+        description: Existing tag to release (e.g. v1.1.0). Leave empty only for a dry run.
+        type: string
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: publish-${{ inputs.tag || github.ref_name }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.check.outputs.name }}
+      version: ${{ steps.check.outputs.version }}
+      commit: ${{ steps.check.outputs.commit }}
+      published: ${{ steps.check.outputs.published }}
+      dist-tag: ${{ steps.check.outputs.dist-tag }}
+      move-beta: ${{ steps.check.outputs.move-beta }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+      - id: check
+        run: node scripts/release.mts check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+          overwrite: true
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:release
+      - run: npm run build
+      # A retry reads this from npm to see which commit a version came from.
+      - name: Pack
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: |
+          npm pkg set gitHead="$COMMIT"
+          npm pack --ignore-scripts
+          mv ./*.tgz package.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: package.tgz
+          overwrite: true
+
+  # Holds the right to publish, so it runs nothing from this repository.
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-publish
+    permissions:
+      id-token: write
+    outputs:
+      unsure: ${{ steps.publish.outputs.unsure }}
+    env:
+      # npm explains a refused trusted publisher only at this level.
+      NPM_CONFIG_LOGLEVEL: verbose
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.21.3
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - id: publish
+        if: needs.check.outputs.published != 'true'
+        env:
+          DIST_TAG: ${{ needs.check.outputs.dist-tag }}
+        run: |
+          options=(--ignore-scripts --access public --tag "$DIST_TAG")
+          if [ "$DRY_RUN" = true ]; then options+=(--dry-run); fi
+          if npm publish ./package.tgz "${options[@]}" 2>&1 | tee publish.log; then exit 0; fi
+          # An earlier try may have got through while npm still processes it.
+          if grep -Eiq 'cannot publish over|EPUBLISHCONFLICT|failed to save packument' publish.log; then
+            echo "unsure=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::npm says it already has this version."
+            exit 0
+          fi
+          exit 1
+
+  confirm:
+    needs: [check, publish]
+    if: needs.publish.outputs.unsure == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry-run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+      - name: Check that npm's version came from this commit
+        run: node scripts/release.mts confirm
+
+  release:
+    needs: [check, publish, confirm]
+    if: >-
+      !cancelled() && needs.publish.result == 'success' &&
+      (needs.confirm.result == 'success' || needs.confirm.result == 'skipped') &&
+      !(github.event_name == 'workflow_dispatch' && inputs.dry-run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DIST_TAG: ${{ needs.check.outputs.dist-tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG already has a release."
+            exit 0
+          fi
+          options=(--verify-tag --title "$TAG" --notes-file release-notes.md)
+          if [ "$DIST_TAG" = beta ]; then options+=(--prerelease); fi
+          gh release create "$TAG" "${options[@]}"
+
+  # npm may not let a trusted publisher move tags. The release is done by now,
+  # so trouble here is only a warning.
+  beta-tag:
+    needs: [check, release]
+    if: >-
+      !cancelled() && needs.release.result == 'success' &&
+      needs.check.outputs.move-beta == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    environment: npm-publish
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11.21.3
+      - name: Point beta at the new release
+        env:
+          PACKAGE: ${{ needs.check.outputs.name }}@${{ needs.check.outputs.version }}
+        run: |
+          for _ in {1..25}; do
+            if [ -n "$(npm view "$PACKAGE" version --prefer-online 2> /dev/null)" ]; then break; fi
+            echo "npm is still processing $PACKAGE."
+            sleep 60
+          done
+          if ! npm dist-tag add "$PACKAGE" beta; then
+            echo "::warning::The release is fine, but beta still points to an older version. Run: npm dist-tag add $PACKAGE beta"
+          fi

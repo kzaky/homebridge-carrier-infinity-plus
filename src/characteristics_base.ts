@@ -75,7 +75,7 @@ export abstract class CharacteristicWrapper extends Wrapper {
       // This magic callback schedules another async callback to actually fetch
       // and update the characteristic. This lets us convert a sync callback to
       // an async callback.
-      const callback = () => {
+      const update = () => {
         // Schedule async update to HK characteristic.
         // Wrapped in try/catch to prevent unhandled rejections from crashing
         // Homebridge when the API is unavailable (#397)
@@ -88,6 +88,14 @@ export abstract class CharacteristicWrapper extends Wrapper {
             this.log.debug('Failed to update characteristic:', String(e));
           }
         });
+      };
+      const callback = () => {
+        update();
+        // Say "No Response" rather than show an old value as if it were live.
+        if (this.system.isUnreachable) {
+          const { HapStatusError, HAPStatus } = this.platform.api.hap;
+          throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+        }
         // Return immediately with the current, stale value. This is needed for
         // this to be a valid callback to onGet.
         // try 1) existing value, if falsy, 2) default value, if null, 3) keep existing value
@@ -97,12 +105,24 @@ export abstract class CharacteristicWrapper extends Wrapper {
       // Listen for HK 'get' requests. Schedule async update push to HK.
       characteristic.onGet(callback);
       // Listen for api updates. Schedule async update push to HK.
-      this.system.events.on(SUBSCRIPTION.CONFIG, callback);
-      this.system.events.on(SUBSCRIPTION.CONFIG_MUTATE, callback);
-      this.system.events.on(SUBSCRIPTION.STATUS, callback);
+      this.system.events.on(SUBSCRIPTION.CONFIG, update);
+      this.system.events.on(SUBSCRIPTION.CONFIG_MUTATE, update);
+      this.system.events.on(SUBSCRIPTION.STATUS, update);
     }
     if (this.set) {
-      characteristic.onSet(this.set.bind(this));
+      const set = this.set;
+      characteristic.onSet(async (value) => {
+        try {
+          await set(value);
+        } catch (e) {
+          const { HapStatusError, HAPStatus } = this.platform.api.hap;
+          if (e instanceof HapStatusError) {
+            throw e;
+          }
+          this.log.warn('Change not sent:', e instanceof Error ? e.message : String(e));
+          throw new HapStatusError(HAPStatus.NOT_ALLOWED_IN_CURRENT_STATE);
+        }
+      });
     }
   }
 }

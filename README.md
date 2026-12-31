@@ -1,41 +1,65 @@
-# Homebridge Carrier Infinity Plus
+<p align="center"><img src="https://raw.githubusercontent.com/kzaky/homebridge-carrier-infinity-plus/main/assets/logo.svg" width="120" alt="A house with a thermostat dial inside, blue on the cool side and orange on the warm side"></p>
 
-Homebridge plugin for Carrier Infinity, Bryant Evolution and ICP Brands Ion thermostats (Airquest, Arcoaire, Comfortmaker, Day & Night, Heil, Keeprite, Tempstar). It talks directly to the manufacturer's cloud, so it doesn't need Infinitude or Infinitive.
+# Carrier Infinity Plus for Homebridge
 
-This is a community-maintained fork of [homebridge-carrier-infinity](https://github.com/grivkees/homebridge-carrier-infinity). It isn't affiliated with or endorsed by Carrier.
+**Your Carrier Infinity, Bryant Evolution or Ion thermostat in Apple Home, with safety checks before anything is changed.**
 
-> **Beta.** Tested with a simulated Carrier service, not yet on a real thermostat.
+If the manufacturer's app works for you, you have what you need: the plugin uses the same login. It works through their cloud, so it needs the internet.
 
-## What's different from 1.11.4
+[![npm](https://img.shields.io/npm/v/homebridge-carrier-infinity-plus/beta?style=flat-square&logo=npm)](https://www.npmjs.com/package/homebridge-carrier-infinity-plus)
+[![ci](https://img.shields.io/github/actions/workflow/status/kzaky/homebridge-carrier-infinity-plus/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/kzaky/homebridge-carrier-infinity-plus/actions/workflows/ci.yml)
+[![licence](https://img.shields.io/github/license/kzaky/homebridge-carrier-infinity-plus?style=flat-square)](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/LICENSE)
 
-- **View-only until you allow changes.** Check that the readings are right, then turn on "Allow changes from HomeKit" in the settings.
-- **Celsius systems show the right setpoint.** The limits were sent to HomeKit as 50-90 °C, so a 19 °C setpoint could show as 50 °C.
-- **No guessing the temperature unit.** If the unit isn't clearly °F or °C, readings aren't updated and changes are refused.
-- **Setpoints outside 50-90 °F (10-32.5 °C) are refused.**
-- **A change that fails is dropped**, not sent later along with a different one.
-- **Your sign-in token is no longer written to the log** when a token refresh fails.
-- **Token refresh** goes through Carrier's own service.
-- **Holds "until the next activity"** skip schedule periods that are switched off.
-- **Requests time out after 30 seconds** instead of blocking later ones.
+[Troubleshooting](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/docs/troubleshooting.md) ·
+[What's new](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CHANGELOG.md) ·
+[Contribute](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CONTRIBUTING.md)
 
-## Switching from homebridge-carrier-infinity
+> **Beta.** Tested in real Homebridge against a simulated Carrier service, not yet on a real thermostat.
 
-Don't run both plugins at once.
+## Set it up
 
-1. Note your thermostat's mode, setpoints and hold.
-2. Back up Homebridge.
-3. Uninstall `homebridge-carrier-infinity`. If you're asked whether to delete its settings, keep them.
-4. Install `homebridge-carrier-infinity-plus` and restart Homebridge. It uses the same settings and the same accessories.
-5. Compare HomeKit with the thermostat before you turn on "Allow changes from HomeKit".
+You need [Homebridge](https://homebridge.io) 1.8 or newer, or 2, on Node.js 20, 22, 24 or 26.
 
-## Contributing
+1. In Homebridge, open **Plugins** and search for `homebridge-carrier-infinity-plus`.
+2. Install it, enter the email and password from the manufacturer's app, and save.
+3. Restart Homebridge.
+4. Compare Apple Home with your thermostat. The plugin is **view-only** at first.
+5. If the readings match, turn on **Allow changes from HomeKit** in the settings and restart again.
 
-Issues and pull requests are welcome. `npm ci`, `npm run lint` and `npm test` should pass, and tests must use the simulated client, never Carrier's servers. Remove passwords, tokens and serial numbers from logs before posting them.
+### Switching from homebridge-carrier-infinity
 
-If a change affects what is sent to a thermostat, say how you tested it and on what system.
+Don't run both at once. Back up Homebridge, uninstall the old plugin **but keep its settings**, then install this one. It uses the same settings and the same tiles, so rooms and automations should stay.
+
+## What you get
+
+| In Apple Home | What you can do |
+| --- | --- |
+| Thermostat for each zone | See the temperature and humidity; set the mode and temperature |
+| Fan, if you choose | Auto, low, medium or high |
+| Comfort activity switches, if you choose | Switch between activities such as Home, Away and Sleep |
+| Humidifier and dehumidifier, if you choose | See and set humidity targets |
+| Outdoor temperature and indoor humidity, if you choose | Use them in automations |
+
+It's for systems that use the Carrier Infinity, Bryant Evolution or Ion app, including Airquest, Arcoaire, Comfortmaker, Day & Night, Heil, Keeprite and Tempstar.
+
+## What's different from the original
+
+This is a community-maintained fork of [homebridge-carrier-infinity](https://github.com/grivkees/homebridge-carrier-infinity) 1.11.4.
+
+- **Celsius systems show the right setpoint.** A 19 °C setpoint could show as 50 °C.
+- **View-only until you allow changes,** no guessing between °F and °C, and setpoints outside 50-90 °F (10-32.5 °C) are refused.
+- **It copes with outages.** It keeps trying if Carrier is down when Homebridge starts, keeps your tiles, and shows **No Response** instead of an old temperature.
+- **Your sign-in token stays out of the log.**
+
+[Everything that changed](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CHANGELOG.md)
+
+## Know before you rely on it
+
+- **Don't use it as your only freeze protection.** Set that on the thermostat itself, so it works without the internet.
+- **A change can take a minute or two** to reach the thermostat.
 
 ## Credits
 
-Created by [Glenn Rivkees](https://github.com/grivkees). This fork also includes work by [Klaus Fechner](https://github.com/kfechner) ([#640](https://github.com/grivkees/homebridge-carrier-infinity/pull/640), [#643](https://github.com/grivkees/homebridge-carrier-infinity/pull/643)), [epaul6](https://github.com/epaul6) ([#644](https://github.com/grivkees/homebridge-carrier-infinity/pull/644)) and [Zack Katz](https://github.com/zackkatz) (token refresh and schedule fixes). Their commits are kept in the history.
+Created by [Glenn Rivkees](https://github.com/grivkees). This fork includes work by [Klaus Fechner](https://github.com/kfechner), [epaul6](https://github.com/epaul6) and [Zack Katz](https://github.com/zackkatz), credited in the changelog.
 
-[MIT licensed](LICENSE).
+[MIT licensed](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/LICENSE). Not affiliated with or endorsed by Carrier.
