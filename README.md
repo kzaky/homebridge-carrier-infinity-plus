@@ -9,6 +9,7 @@ If the manufacturer's app works for you, you have what you need: the plugin uses
 [![npm](https://img.shields.io/npm/v/homebridge-carrier-infinity-plus?style=flat-square&logo=npm)](https://www.npmjs.com/package/homebridge-carrier-infinity-plus)
 [![ci](https://img.shields.io/github/actions/workflow/status/kzaky/homebridge-carrier-infinity-plus/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/kzaky/homebridge-carrier-infinity-plus/actions/workflows/ci.yml)
 [![licence](https://img.shields.io/github/license/kzaky/homebridge-carrier-infinity-plus?style=flat-square)](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/LICENSE)
+[![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-carrier-infinity-plus.json&style=flat-square&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/plugins/wiki/Certified-by-Homebridge)
 
 [Troubleshooting](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/docs/troubleshooting.md) ·
 [What's new](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CHANGELOG.md) ·
