@@ -4,17 +4,22 @@
   "singular": true,
   "schema": {
     "type": "object",
+    "required": ["name", "username", "password"],
     "properties": {
+      "name": {
+        "title": "Name",
+        "description": "The name of this plugin in the Homebridge log.",
+        "type": "string",
+        "default": "Carrier Infinity"
+      },
       "username": {
         "title": "Username",
         "type": "string",
-        "required": true,
         "default": ""
       },
       "password": {
         "title": "Password",
         "type": "string",
-        "required": true,
         "default": ""
       },
       "allowChanges": {
@@ -31,8 +36,7 @@
           { "title": "For X Hours", "enum": ["for_x"] },
           { "title": "Until Time X", "enum": ["until_x"] },
           { "title": "Indefinitely", "enum": ["forever"] }
-        ],
-        "required": true
+        ]
       },
       "holdArgument": {
         "title": "Hold Argument",
@@ -46,32 +50,27 @@
       "showOutdoorTemperatureSensor": {
         "title": "Show Outdoor Temperature Sensors",
         "type": "boolean",
-        "default": false,
-        "required": true
+        "default": false
       },
       "showFanControl": {
         "title": "Show Fan Control",
         "type": "boolean",
-        "default": false,
-        "required": true
+        "default": false
       },
       "showIndoorHumiditySensors": {
         "title": "Show Thermostat Humidity as Discrete Sensor",
         "type": "boolean",
-        "default": false,
-        "required": true
+        "default": false
       },
       "showZoneComfortActivityControls": {
         "title": "Show Per-Zone Touch-n-Go Switches [beta]",
         "type": "boolean",
-        "default": false,
-        "required": true
+        "default": false
       },
       "showHumidifierDehumidifier": {
         "title": "Show Humidifier/Dehumidifier Control",
         "type": "boolean",
-        "default": false,
-        "required": true
+        "default": false
       },
       "systems": {
         "title": "Systems",
@@ -92,6 +91,7 @@
           "type": "help",
           "helpvalue": "<h5>Credentials</h5><em class='primary-text'>Enter the credentials for your Infinity Touch / Evolution Connex / Ion Comfort account that is linked to your thermostat.</em>"
         },
+        "name",
         "username",
         "password",
         {
