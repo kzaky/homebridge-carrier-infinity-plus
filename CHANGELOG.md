@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+Nothing changes in what gets installed with the plugin. Its own dependencies had no known security problems before or after.
+
+- Updated the tools used to build and test the plugin, clearing all 29 `npm audit` reports (1 critical, 6 high, 21 moderate, 1 low). All were in development tools.
+
 ## [1.12.1] - 2026-12-31
 
 Found by the Homebridge team while reviewing the plugin. Thank you!

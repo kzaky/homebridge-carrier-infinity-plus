@@ -91,5 +91,12 @@
       "type": "github",
       "url": "https://github.com/sponsors/kzaky"
     }
-  ]
+  ],
+  "overrides": {
+    "semver@^7": "^7.8.6",
+    "glob": "^15.0.20",
+    "test-exclude": {
+      "minimatch": "^11.0.33"
+    }
+  }
 }
