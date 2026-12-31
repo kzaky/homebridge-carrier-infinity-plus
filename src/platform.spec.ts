@@ -328,6 +328,20 @@ describe('CarrierInfinityHomebridgePlatform', () => {
       expect(ThermostatAccessory).toHaveBeenCalledTimes(2);
     });
 
+    test.each([
+      [['TYPO']],
+      [['ABC123DEF456', 'TYPO']],
+    ])('keeps every tile when a serial number in the settings is unknown: %p', async (systems) => {
+      const { platform, api, log } = createPlatform({ systems });
+      const tile = mockPlatformAccessory('Tile', 'uuid-tile');
+      platform.restored_accessories['uuid-tile'] = tile as any;
+
+      await platform.discoverSystems();
+
+      expect(api.unregisterPlatformAccessories).not.toHaveBeenCalled();
+      expect(log.warn).toHaveBeenCalledWith(expect.stringContaining('TYPO'));
+    });
+
     test('removes stale restored accessories that are not rediscovered', async () => {
       const { platform, api } = createPlatform();
       const staleAccessory = mockPlatformAccessory('StaleAccessory', 'uuid-stale');

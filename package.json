@@ -1,7 +1,7 @@
 {
   "displayName": "Homebridge Carrier Infinity Plus",
   "name": "homebridge-carrier-infinity-plus",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "description": "Homebridge plugin for Carrier Infinity / Bryant Evolution / ICP Brands Ion thermostats, with safety checks before anything is changed.",
   "license": "MIT",
   "repository": {

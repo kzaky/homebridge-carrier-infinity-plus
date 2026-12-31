@@ -160,6 +160,10 @@ for (const version of (process.env.BOOT_HOMEBRIDGE ?? '1,2').split(',')) {
         }
         assert.fail(`Expected ${setpoint}, got ${tile?.target.value} (room ${tile?.room.value})\n${app.log}`);
       };
+      app.readStatus = async ({ aid, target }) => {
+        const reply = await http('GET', `/characteristics?id=${aid}.${target.iid}`);
+        return reply.characteristics[0].status ?? 0;
+      };
       app.set = async ({ aid, target }, value) => {
         const reply = await http('PUT', '/characteristics', { characteristics: [{ aid, iid: target.iid, value }] });
         return reply.characteristics?.[0].status ?? 0;
@@ -235,7 +239,7 @@ for (const version of (process.env.BOOT_HOMEBRIDGE ?? '1,2').split(',')) {
       cloud.close();
     });
 
-    test('keeps the tile when Carrier is down at startup', async () => {
+    test('says No Response when Carrier is down at startup, then connects the same tile', async () => {
       const cloud = await startCloud();
       const store = storage();
       let app = await start(NEW, store, cloud, account);
@@ -243,11 +247,22 @@ for (const version of (process.env.BOOT_HOMEBRIDGE ?? '1,2').split(',')) {
       await app.stop();
       const saved = tiles(store);
       cloud.online = false;
-      app = await start(NEW, store, cloud, account);
+      app = await start(NEW, store, cloud, { ...account, allowChanges: true });
       await app.waitFor('Could not refresh access token');
-      await sleep(3000);
       assert.equal(app.code, undefined, app.log);
-      assert.ok(await app.tile());
+      const tile = await app.tile();
+      assert.ok(tile);
+      // No Response, and a change is not reported as done.
+      assert.equal(await app.readStatus(tile), -70402);
+      assert.equal(await app.set(tile, 21), -70402);
+      assert.deepEqual(cloud.sent, []);
+
+      cloud.online = true;
+      await app.waitFor('Discovered system');
+      await app.shows(19);
+      assert.equal(await app.readStatus(tile), 0);
+      assert.equal(await app.set(tile, 21), 0);
+      await app.waitFor('pushing changes complete');
       await app.stop();
       assert.deepEqual(tiles(store), saved);
       cloud.close();

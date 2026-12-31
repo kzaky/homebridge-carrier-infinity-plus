@@ -69,6 +69,7 @@ export function mockPlatformAccessory(name = 'MockAccessory', uuid = 'mock-uuid'
     displayName: name,
     context: {},
     _services: services,
+    services: [],
     getService: jest.fn((type: any) => {
       const key = typeof type === 'string' ? type : (type?.UUID || String(type));
       return services[key] || null;
