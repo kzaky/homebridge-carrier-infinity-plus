@@ -67,7 +67,7 @@
     "@types/object-hash": "^3.0.6",
     "@typescript-eslint/eslint-plugin": "^8.54.0",
     "@typescript-eslint/parser": "^8.54.0",
-    "eslint": "^9.39.2",
+    "eslint": "^10.17.0",
     "eslint-plugin-spellcheck": "^0.0.20",
     "homebridge": "^1.11.1",
     "jest": "^30.5.2",
