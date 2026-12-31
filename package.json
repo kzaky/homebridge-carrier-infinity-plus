@@ -75,11 +75,11 @@
     "eslint": "^9.39.2",
     "eslint-plugin-spellcheck": "^0.0.20",
     "homebridge": "^1.11.1",
-    "jest": "^30.2.0",
+    "jest": "^30.5.2",
     "json-to-ts": "^2.1.0",
     "nodemon": "^3.1.11",
     "rimraf": "^6.1.2",
-    "ts-jest": "^29.4.6",
+    "ts-jest": "^29.4.16",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.54.0"
