@@ -1,9 +1,5 @@
 # Security Policy
 
-## Supported Versions
+Only the newest npm version of `homebridge-carrier-infinity-plus` is supported.
 
-Only the npm versions of 'homebridge-carrier-infinity' tagged '@latest' and '@next' are supported.
-
-## Reporting a Vulnerability
-
-Please report suspected security issues to [security@ghr.email](mailto:security@ghr.email) with [SECURITY] in the subject line.
+Please report security issues privately through [GitHub's vulnerability reporting](https://github.com/kzaky/homebridge-carrier-infinity-plus/security/advisories/new), not in a public issue. Leave out passwords, tokens and serial numbers.

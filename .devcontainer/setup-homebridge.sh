@@ -35,7 +35,7 @@ npm run build
 echo "Linking plugin to Homebridge..."
 PLUGIN_PATH="$(pwd)"
 HOMEBRIDGE_PATH="$HOME/.homebridge/node_modules"
-PLUGIN_NAME="homebridge-carrier-infinity"
+PLUGIN_NAME="homebridge-carrier-infinity-plus"
 
 mkdir -p "$HOMEBRIDGE_PATH"
 ln -sf "$PLUGIN_PATH" "$HOMEBRIDGE_PATH/$PLUGIN_NAME"

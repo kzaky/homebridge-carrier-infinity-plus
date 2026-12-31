@@ -13,7 +13,7 @@ describe('settings', () => {
   });
 
   test('PLUGIN_NAME matches package name', () => {
-    expect(PLUGIN_NAME).toBe('homebridge-carrier-infinity');
+    expect(PLUGIN_NAME).toBe('homebridge-carrier-infinity-plus');
   });
 
   test('GraphQL endpoint is a valid HTTPS URL', () => {

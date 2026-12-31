@@ -36,7 +36,7 @@ jest.mock('./accessory_thermostat', () => ({
     if (!accessory) {
       accessory = new platform.api.platformAccessory(context.name, uuid);
       accessory.context = context;
-      platform.api.registerPlatformAccessories('homebridge-carrier-infinity', 'CarrierInfinity', [accessory]);
+      platform.api.registerPlatformAccessories('homebridge-carrier-infinity-plus', 'CarrierInfinity', [accessory]);
     } else {
       accessory.context = context;
       platform.api.updatePlatformAccessories([accessory]);
@@ -52,7 +52,7 @@ jest.mock('./accessory_oat', () => ({
     if (!accessory) {
       accessory = new platform.api.platformAccessory(context.name, uuid);
       accessory.context = context;
-      platform.api.registerPlatformAccessories('homebridge-carrier-infinity', 'CarrierInfinity', [accessory]);
+      platform.api.registerPlatformAccessories('homebridge-carrier-infinity-plus', 'CarrierInfinity', [accessory]);
     } else {
       accessory.context = context;
       platform.api.updatePlatformAccessories([accessory]);
@@ -68,7 +68,7 @@ jest.mock('./accessory_envsensor', () => ({
     if (!accessory) {
       accessory = new platform.api.platformAccessory(context.name, uuid);
       accessory.context = context;
-      platform.api.registerPlatformAccessories('homebridge-carrier-infinity', 'CarrierInfinity', [accessory]);
+      platform.api.registerPlatformAccessories('homebridge-carrier-infinity-plus', 'CarrierInfinity', [accessory]);
     } else {
       accessory.context = context;
       platform.api.updatePlatformAccessories([accessory]);
@@ -84,7 +84,7 @@ jest.mock('./accessory_comfort_activity', () => ({
     if (!accessory) {
       accessory = new platform.api.platformAccessory(context.name, uuid);
       accessory.context = context;
-      platform.api.registerPlatformAccessories('homebridge-carrier-infinity', 'CarrierInfinity', [accessory]);
+      platform.api.registerPlatformAccessories('homebridge-carrier-infinity-plus', 'CarrierInfinity', [accessory]);
     } else {
       accessory.context = context;
       platform.api.updatePlatformAccessories([accessory]);
@@ -335,7 +335,7 @@ describe('CarrierInfinityHomebridgePlatform', () => {
       await platform.discoverSystems();
 
       expect(api.unregisterPlatformAccessories).toHaveBeenCalledWith(
-        'homebridge-carrier-infinity',
+        'homebridge-carrier-infinity-plus',
         'CarrierInfinity',
         [staleAccessory],
       );

@@ -6,7 +6,7 @@ export const PLATFORM_NAME = 'CarrierInfinity';
 /**
  * This must match the name of your plugin as defined the package.json
  */
-export const PLUGIN_NAME = 'homebridge-carrier-infinity';
+export const PLUGIN_NAME = 'homebridge-carrier-infinity-plus';
 
 /**
  * Carrier/Bryant Infinity/Evolution API Settings

@@ -1,38 +1,27 @@
 name: Release
 
+# Publishes to npm when the maintainer publishes a GitHub release.
 on:
-  push:
-    branches:
-      - master
-      - beta
+  release:
+    types: [published]
 
 jobs:
   build:
     uses: ./.github/workflows/build.yml
     permissions:
       contents: read
-  release:
-    permissions:
-      id-token: write  # Required for OIDC
-      contents: write
-      issues: write
-      pull-requests: write
-      packages: write
+  publish:
     needs: [build]
     runs-on: ubuntu-latest
     environment: Release
+    permissions:
+      contents: read
+      id-token: write  # npm trusted publishing
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 0
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: npm ci
-      - name: Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx semantic-release
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm publish --access public --tag ${{ github.event.release.prerelease && 'beta' || 'latest' }}

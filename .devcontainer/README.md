@@ -106,7 +106,7 @@ npm run watch
 # Relink plugin manually (if needed)
 npm run relink
 # or
-ln -sf $(pwd) ~/.homebridge/node_modules/homebridge-carrier-infinity
+ln -sf $(pwd) ~/.homebridge/node_modules/homebridge-carrier-infinity-plus
 
 # Run tests
 npm test
@@ -122,7 +122,7 @@ npm run lint
 
 ## Debugging Tips
 
-1. **Check plugin is loaded**: Look for "Loaded plugin: homebridge-carrier-infinity" in logs
+1. **Check plugin is loaded**: Look for "Loaded plugin: homebridge-carrier-infinity-plus" in logs
 2. **Check platform is registered**: Look for "Loading platform: CarrierInfinity"
 3. **API errors**: Check `~/.homebridge/homebridge.log` for debug output
 4. **Config issues**: Homebridge will log validation errors on startup
@@ -132,7 +132,7 @@ npm run lint
 **Plugin not loading**:
 ```bash
 # Verify plugin is linked
-ls -la ~/.homebridge/node_modules/homebridge-carrier-infinity
+ls -la ~/.homebridge/node_modules/homebridge-carrier-infinity-plus
 
 # Rebuild and relink
 npm run build && npm run relink
@@ -161,7 +161,7 @@ pm2 delete homebridge
 
 - **Homebridge config**: `~/.homebridge/config.json`
 - **Homebridge storage**: `~/.homebridge/`
-- **Plugin source**: `/workspaces/homebridge-carrier-infinity`
+- **Plugin source**: `/workspaces/homebridge-carrier-infinity-plus`
 - **Node version**: 22.x
 - **Homebridge version**: Latest
 - **Config UI version**: Latest

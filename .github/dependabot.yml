@@ -23,10 +23,8 @@ updates:
           - "jest"
           - "@types/jest"
           - "ts-jest"
-      semantic-release:
+      commit-tools:
         patterns:
-          - "semantic-release"
-          - "@semantic-release/*"
           - "commitizen"
           - "@commitlint/*"
       type-definitions:
