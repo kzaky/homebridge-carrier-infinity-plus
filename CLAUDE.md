@@ -177,11 +177,9 @@ The plugin supports multiple thermostat hold modes (forever, until next activity
 - See [.eslintrc](.eslintrc) for full rules
 - Must pass with 0 warnings for builds
 
-## Semantic Release
+## Releasing
 
-- Uses conventional commits (commitizen configured)
-- Branches: `master` (next channel), `beta` (prerelease)
-- Automated via GitHub Actions
+See [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ## Important Notes
 
