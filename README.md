@@ -28,7 +28,14 @@ You need [Homebridge](https://homebridge.io) 1.8 or newer, or 2, on Node.js 20, 
 
 ### Switching from homebridge-carrier-infinity
 
-Don't run both at once. Back up Homebridge, uninstall the old plugin **but keep its settings**, then install this one. It uses the same settings and the same tiles, so rooms and automations should stay.
+Don't run both at once. It uses the same settings and the same tiles, so rooms and automations should stay.
+
+1. Back up Homebridge, and turn off automations that change the thermostat.
+2. Uninstall the old plugin **but keep its settings**. **Don't restart Homebridge yet:** without a Carrier plugin, it can delete your tiles.
+3. Install this plugin, choosing the newest beta, and restart Homebridge.
+4. Compare the temperatures with the manufacturer's app before you turn on **Allow changes from HomeKit**.
+
+To go back, do the same the other way round. The old plugin has no view-only mode.
 
 ## What you get
 
