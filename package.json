@@ -69,7 +69,7 @@
     "@typescript-eslint/parser": "^8.54.0",
     "eslint": "^9.39.2",
     "eslint-plugin-spellcheck": "^0.0.20",
-    "homebridge": "^1.11.1",
+    "homebridge": "^2.6.0",
     "jest": "^30.5.2",
     "json-to-ts": "^2.1.0",
     "nodemon": "^3.1.11",
