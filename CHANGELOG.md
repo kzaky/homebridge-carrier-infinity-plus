@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The settings screen now has a **Name**, and marks which settings are required the way Homebridge expects.
+- Every change is now checked with Homebridge's own plugin checks.
+
 ## [1.12.0-beta.2] - 2026-12-31
 
 The plugin works the same as in 1.12.0-beta.1.

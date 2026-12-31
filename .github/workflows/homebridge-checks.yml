@@ -1,0 +1,13 @@
+name: homebridge-checks
+
+# The same automatic checks that Homebridge uses to certify plugins.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: homebridge/plugins/.github/workflows/check-plugin.yml@latest
