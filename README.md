@@ -62,8 +62,18 @@ This is a community-maintained fork of [homebridge-carrier-infinity](https://git
 ## Know before you rely on it
 
 - **Don't use it as your only freeze protection.** Set that on the thermostat itself, so it works without the internet.
-- **A change can take a minute or two** to reach the thermostat.
+- **A change usually arrives in a few seconds.** On the system below it took 2 to 3 seconds each way. Carrier's service can be slower, so allow a minute or two before you decide a change was lost.
 - **Readings refresh when you open Apple Home,** and otherwise every 30 minutes, so an automation based on temperature can start late.
+
+## Tested on a real system
+
+Checked on 31 December 2026 on a Carrier Infinity system with one zone, set to °C, in heating mode, on Homebridge 2.6.0:
+
+- **Switching from the original plugin** kept the tile, its room and its name. The settings and the child bridge carried over.
+- **Readings matched the manufacturer's app:** temperature, humidity, heat setpoint and mode.
+- **Changes went both ways.** Setpoints of 20, 21 and 22 °C set in Apple Home showed on the wall thermostat and in the app within 2 to 3 seconds. Changes made at the thermostat showed in Apple Home.
+
+Not yet tried on a real system: °F systems, more than one zone, cooling, heat pumps, and the fan, activity and humidifier options. The tests cover them with a simulated Carrier service. If you run one of these, [tell us how it goes](https://github.com/kzaky/homebridge-carrier-infinity-plus/issues/new/choose).
 
 ## Credits
 

@@ -183,7 +183,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ## Important Notes
 
-- Changes from HomeKit can take 1-2 minutes to reach the physical thermostat due to polling architecture
+- Changes from HomeKit usually reach the physical thermostat in a few seconds (2 to 3 seconds on the maintainer's system); allow 1-2 minutes when Carrier's service is slow
 - Node version requirement: >= 18
 - Homebridge version: >= 1.2 or ^2.0.0-beta.0
 - The plugin uses the new GraphQL API (OAuth 2.0, JSON) which replaced the old REST API (OAuth 1.0, XML)

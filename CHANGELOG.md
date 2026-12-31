@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+Documentation only. The plugin works the same as in 1.12.1.
+
+- The README now says what was checked on a real Carrier Infinity system (one zone, °C, heating): the switch from the original plugin, the readings, and changes in both directions. It also lists what has only been tested with a simulated service.
+- Changes usually arrive in 2 to 3 seconds, not a minute or two. The README and troubleshooting page say so.
+- Troubleshooting explains the one-time `illegal value` warnings on the first start after switching from the original plugin.
+
 ## [1.12.1] - 2026-12-31
 
 Found by the Homebridge team while reviewing the plugin. Thank you!
