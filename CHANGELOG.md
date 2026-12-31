@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## [1.12.0] - 2026-12-31
+
+The first stable release of this fork. [1.12.0-beta.1](#1120-beta1---2026-12-31) lists everything that changed from the original plugin: right setpoints on Celsius systems, clear **No Response** when Carrier is down, and view-only until you allow changes.
+
+New since the beta:
 
 - The settings screen now has a **Name**, and marks which settings are required the way Homebridge expects.
 - Every change is now checked with Homebridge's own plugin checks.

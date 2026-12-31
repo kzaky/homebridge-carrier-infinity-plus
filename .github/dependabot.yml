@@ -9,10 +9,15 @@ updates:
       prefix: "chore"
       include: "scope"
     ignore:
-      # Match the oldest Node.js we support, and what typescript-eslint supports.
+      # Match the oldest Node.js we support, and what our lint tools support.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # Build against the oldest Homebridge we support. CI also tests Homebridge 2.
+      - dependency-name: "homebridge"
         update-types: ["version-update:semver-major"]
     groups:
       production-dependencies:
