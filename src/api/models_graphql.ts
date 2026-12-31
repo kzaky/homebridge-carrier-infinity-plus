@@ -977,6 +977,16 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
         htsp === null,  // make clsp sticky if no htsp change
       );
 
+      // The gap may have moved the other setpoint past the limits.
+      if (requested_unit !== null) {
+        const [min, max] = SETPOINT_LIMITS[requested_unit];
+        if (current_htsp < min || current_clsp > max) {
+          throw new Error(
+            `Heating ${current_htsp} and cooling ${current_clsp} would be outside ${min}-${max}${requested_unit}, so nothing was sent`,
+          );
+        }
+      }
+
       return {
         serial: this.unified.serialNumber,
         zoneId: zone,
