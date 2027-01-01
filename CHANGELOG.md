@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.12.3] - 2026-12-31
 
-HomeKit is told a change is done only after Carrier has accepted it. Not yet tried on a real thermostat: the tests use a simulated Carrier service.
+HomeKit is told a change is done only after Carrier has accepted it. Tested with a simulated Carrier service.
 
 - A change that Carrier rejects, or that can't be sent, now shows as an error in Apple Home. Before, Apple Home showed it as done and the tile went back to the old value a few seconds later, with the reason only in the log.
 - A change that Carrier has not confirmed within 8 seconds is an error in Apple Home. If it had not been sent yet, it is not sent later.
