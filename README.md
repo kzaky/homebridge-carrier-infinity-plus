@@ -34,6 +34,10 @@ Don't run both at once. It uses the same settings and the same tiles, so rooms a
 3. Install this plugin and restart Homebridge.
 4. Compare the temperatures with the manufacturer's app before you turn on **Allow changes from HomeKit**.
 
+<p align="center"><img src="https://raw.githubusercontent.com/kzaky/homebridge-carrier-infinity-plus/main/assets/uninstall-keep-settings.jpg" width="360" alt="The Homebridge uninstall dialog for the original plugin, with the Remove plugin config box unticked"></p>
+
+<p align="center"><em>Step 2: Homebridge ticks <strong>Remove plugin config?</strong> for you. Untick it before you press Uninstall.</em></p>
+
 To go back, do the same the other way round. The old plugin has no view-only mode.
 
 ## What you get
