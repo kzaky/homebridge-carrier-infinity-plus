@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.13.1] - 2027-01-01
+
+The plugin works the same as in 1.13.0, so there is nothing to change after you update.
+
+- The support links in the Homebridge UI, on npm and on GitHub now include Ko-fi for one-time tips, next to GitHub Sponsors.
+
 ## [1.13.0] - 2027-01-01
 
 Nothing changes after you update unless you turn the new setting on.
