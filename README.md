@@ -76,8 +76,9 @@ Checked on 31 December 2026 on a Carrier Infinity system with one zone, set to �
 - **Switching from the original plugin** kept the tile, its room and its name. The settings and the child bridge carried over.
 - **Readings matched the manufacturer's app:** temperature, humidity, heat setpoint and mode.
 - **Changes went both ways.** Setpoints of 20, 21 and 22 °C set in Apple Home showed on the wall thermostat and in the app within 2 to 3 seconds. Changes made at the thermostat showed in Apple Home.
+- **Version 1.12.3 was checked the same day.** Carrier accepted a setpoint change from Apple Home about a second after it was sent, and Apple Home showed it as done only then. The change took 2 to 3 seconds end to end, with no warnings in the log.
 
-Not yet tried on a real system: °F systems, more than one zone, cooling, heat pumps, and the fan, activity and humidifier options. The tests cover them with a simulated Carrier service. If you run one of these, [tell us how it goes](https://github.com/kzaky/homebridge-carrier-infinity-plus/issues/new/choose).
+Not yet tried on a real system: °F systems, more than one zone, cooling, auto mode, heat pumps, and the fan, activity and humidifier options. The same goes for what happens when Carrier rejects a change or can't be reached, and for several quick changes being sent as one. The tests cover them with a simulated Carrier service. If you run one of these, [tell us how it goes](https://github.com/kzaky/homebridge-carrier-infinity-plus/issues/new/choose).
 
 ## Credits
 
