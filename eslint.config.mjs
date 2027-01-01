@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import { fixupPluginRules } from '@eslint/compat';
 import spellcheck from 'eslint-plugin-spellcheck';
 
 export default tseslint.config(
@@ -11,7 +12,8 @@ export default tseslint.config(
   {
     files: ['src/**/*.ts'],
     plugins: {
-      spellcheck,
+      // eslint-plugin-spellcheck still uses rule APIs that ESLint 10 removed.
+      spellcheck: fixupPluginRules(spellcheck),
     },
     languageOptions: {
       parser: tseslint.parser,
