@@ -103,12 +103,15 @@ Only the email and password are needed. Everything is in the plugin's settings i
 | `showZoneComfortActivityControls` | `false` | Add a switch for each comfort activity in each zone. Beta |
 | `showHumidifierDehumidifier` | `false` | Add the humidifier and dehumidifier |
 | `systems` | all | Serial numbers of the systems to show. Leave it empty to show them all. A number that isn't on your account removes no tiles, and the log says which one to check |
+| `statusFeed` | `false` | Give other programs on the Homebridge computer the readings as JSON. Read-only. See [Status feed](docs/status-feed.md) |
+| `statusFeedPort` | `8589` | The port for the status feed |
 
 ## Privacy
 
 - Homebridge stores your password in plain text in `config.json`, as it does for every plugin. Keep that file private.
 - The plugin talks only to Carrier's own sign-in and data services, over HTTPS. It collects nothing.
 - Your sign-in token stays out of the log. The log does include your system's serial number and zone names, so read a log before you post it.
+- The status feed is off unless you turn it on. When on, only programs on the Homebridge computer can read it, and it holds readings, zone names and the serial number. It never holds your email, password or sign-in token.
 
 ## Support this plugin
 

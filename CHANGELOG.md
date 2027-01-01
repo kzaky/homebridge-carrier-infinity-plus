@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- New, and off by default: a status feed. It gives other programs on the Homebridge computer, such as a dashboard, the thermostat's readings as JSON at `http://127.0.0.1:8589/state`. It says how old the readings are, whether Carrier can reach the thermostat and whether changes are allowed. It is read-only, can't be opened from another device and sends nothing to Carrier. See [Status feed](docs/status-feed.md). Tested with a simulated Carrier service.
+
 ## [1.12.4] - 2026-12-31
 
 Documentation only. The plugin itself works the same as in 1.12.3, so there is nothing to change after you update.

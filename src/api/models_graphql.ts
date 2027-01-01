@@ -66,6 +66,44 @@ function requireKnownUnit(unit: unknown): string {
  *
  * Similar to the old BaseModel but works with GraphQL and JSON instead of REST and XML
  */
+/** The mode HomeKit is shown for what Carrier reports the system is doing. */
+export function systemModeOf(raw_mode: string): string {
+  switch(raw_mode) {
+    case 'gasheat':
+    case 'electric':
+    case 'hpheat':
+      return SYSTEM_MODE.HEAT;
+    case 'dehumidify':
+      return SYSTEM_MODE.COOL;
+    default:
+      return raw_mode;
+  }
+}
+
+/** Whether a zone is heating, cooling or idle, from what Carrier reports. */
+export function zoneConditioningOf(raw_mode: string): string {
+  switch(raw_mode) {
+    case 'active_heat':
+    case 'prep_heat':
+    case 'pending_heat':
+      return SYSTEM_MODE.HEAT;
+    case 'active_cool':
+    case 'prep_cool':
+    case 'pending_cool':
+      return SYSTEM_MODE.COOL;
+    case 'idle':
+      return SYSTEM_MODE.OFF;
+    default:
+      return raw_mode;
+  }
+}
+
+/** What the plugin last got from Carrier, and when. */
+export interface SystemSnapshot {
+  system: InfinitySystem;
+  fetchedAt: number;
+}
+
 abstract class BaseModelGraphQL {
   protected data_object!: object;
   protected data_object_hash?: string;
@@ -193,6 +231,7 @@ class UnifiedSystemModelGraphQL extends BaseModelGraphQL {
   protected data_object!: InfinitySystem;
   protected HASH_IGNORE_KEYS = new Set<string>(['timestamp', 'localTime', 'etag']);
   private last_updated = 0;
+  private fetched_at = 0;
 
   constructor(
     protected readonly graphql_client: InfinityGraphQLClient,
@@ -219,6 +258,7 @@ class UnifiedSystemModelGraphQL extends BaseModelGraphQL {
     }
 
     this.data_object = system;
+    this.fetched_at = Date.now();
     const new_hash = this.hashDataObject(system);
     this.data_object_hash = new_hash;
 
@@ -270,6 +310,11 @@ class UnifiedSystemModelGraphQL extends BaseModelGraphQL {
     }
     apply(this.data_object.config);
     this.data_object_hash = this.hashDataObject(this.data_object);
+  }
+
+  /** The cached copy as it is. Never asks Carrier. */
+  peek(): SystemSnapshot | undefined {
+    return this.isDataAvailable ? { system: this.data_object, fetchedAt: this.fetched_at } : undefined;
   }
 
   // Public method to force a fresh fetch, bypassing memoization
@@ -355,17 +400,7 @@ export class SystemStatusModelGraphQL {
 
   async getMode(): Promise<string> {
     await this.fetch();
-    const raw_mode = this.unified.getStatus().mode;
-    switch(raw_mode) {
-      case 'gasheat':
-      case 'electric':
-      case 'hpheat':
-        return SYSTEM_MODE.HEAT;
-      case 'dehumidify':
-        return SYSTEM_MODE.COOL;
-      default:
-        return raw_mode;
-    }
+    return systemModeOf(this.unified.getStatus().mode);
   }
 
   private getZone(zone: string): InfinityZoneStatus {
@@ -379,21 +414,7 @@ export class SystemStatusModelGraphQL {
 
   async getZoneConditioning(zone: string): Promise<string> {
     await this.fetch();
-    const raw_mode = this.getZone(zone).zoneconditioning;
-    switch(raw_mode) {
-      case 'active_heat':
-      case 'prep_heat':
-      case 'pending_heat':
-        return SYSTEM_MODE.HEAT;
-      case 'active_cool':
-      case 'prep_cool':
-      case 'pending_cool':
-        return SYSTEM_MODE.COOL;
-      case 'idle':
-        return SYSTEM_MODE.OFF;
-      default:
-        return raw_mode;
-    }
+    return zoneConditioningOf(this.getZone(zone).zoneconditioning);
   }
 
   async getZoneFan(zone: string): Promise<string> {
@@ -1336,6 +1357,11 @@ export class SystemModelGraphQL {
 
   get isUnreachable(): boolean {
     return this.unified.isUnreachable;
+  }
+
+  /** What we have now, without asking Carrier. Nothing before the first answer. */
+  peek(): SystemSnapshot | undefined {
+    return this.unified.peek();
   }
 
   constructor(

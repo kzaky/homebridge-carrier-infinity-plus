@@ -66,6 +66,8 @@ export function mockSystemModel(serialNumber = 'ABC123DEF456') {
 
   return {
     serialNumber,
+    isUnreachable: false,
+    peek: jest.fn().mockReturnValue(undefined),
     log,
     events,
     status,

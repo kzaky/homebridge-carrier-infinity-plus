@@ -13,6 +13,7 @@ import { ComfortActivityAccessory } from './accessory_comfort_activity';
 import { InfinityGraphQLClient, LoginRefusedError } from './api/graphql_client';
 import { getZoneDisplayName } from './helpers';
 import { markNotReady } from './not_ready';
+import { DEFAULT_FEED_PORT, StatusFeed, feedState } from './status_feed';
 
 export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin {
   public readonly Service: typeof Service = this.api.hap.Service;
@@ -27,6 +28,7 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
   public infinity_client: InfinityGraphQLClient;
   public systems: Record<string, SystemModelGraphQL> = {};
   private retry_timer?: NodeJS.Timeout;
+  private status_feed?: StatusFeed;
 
   constructor(
     public readonly log: Logger,
@@ -47,11 +49,35 @@ export class CarrierInfinityHomebridgePlatform implements DynamicPlatformPlugin 
       if (config['username'] && config['password']) {
         this.discoverWithRetry();
       }
+      this.startStatusFeed();
     });
-    this.api.on('shutdown', () => clearTimeout(this.retry_timer));
+    this.api.on('shutdown', () => {
+      clearTimeout(this.retry_timer);
+      this.status_feed?.stop();
+    });
 
     // Note: GraphQL API does not require periodic activate() calls
     // Data is kept fresh via periodic fetch() calls in SystemModel
+  }
+
+  // Off unless the owner turns it on. It shows what the plugin already has.
+  private startStatusFeed(): void {
+    if (this.config['statusFeed'] !== true) {
+      return;
+    }
+    const wanted = Number(this.config['statusFeedPort'] ?? DEFAULT_FEED_PORT);
+    const port = Number.isInteger(wanted) && wanted >= 1024 && wanted <= 65535 ? wanted : DEFAULT_FEED_PORT;
+    if (port !== wanted) {
+      this.log.warn(`Status feed: port ${this.config['statusFeedPort']} is not between 1024 and 65535. Using ${port}.`);
+    }
+    this.status_feed = new StatusFeed({
+      port,
+      log: this.log,
+      state: () => feedState(Object.values(this.systems), this.infinity_client.allowChanges),
+    });
+    this.status_feed.start().catch(error => {
+      this.log.warn(`Status feed: not started (${error instanceof Error ? error.message : String(error)}).`);
+    });
   }
 
   configureAccessory(accessory: PlatformAccessory): void {
