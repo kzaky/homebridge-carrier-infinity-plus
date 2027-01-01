@@ -49,6 +49,7 @@ export function mockSystemModel(serialNumber = 'ABC123DEF456') {
     getActivityHumidifierTarget: jest.fn().mockResolvedValue(35),
     getActivityDehumidifierTarget: jest.fn().mockResolvedValue(52),
     setMode: jest.fn().mockResolvedValue(undefined),
+    getRequestedMode: jest.fn().mockReturnValue(undefined),
     setZoneActivityHold: jest.fn().mockResolvedValue(undefined),
     setZoneActivityManualHold: jest.fn().mockResolvedValue(undefined),
     setHumidityConfig: jest.fn().mockResolvedValue(undefined),

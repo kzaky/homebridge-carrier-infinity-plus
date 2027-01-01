@@ -33,6 +33,13 @@ function mockGraphQLClient(overrides: Record<string, any> = {}) {
   } as any;
 }
 
+// A change now waits until Carrier has accepted it. This starts one and
+// returns once it is queued, so a test can look at what was queued.
+async function queued(change: Promise<void>): Promise<void> {
+  change.catch(() => undefined);
+  await jest.advanceTimersByTimeAsync(10);
+}
+
 // ---------------------------------------------------------------------------
 // LocationsModelGraphQL
 // ---------------------------------------------------------------------------
@@ -737,7 +744,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
   test('setMode queues a single mutation', async () => {
     const { model } = createSystemModelForMutations();
 
-    await model.config.setMode('cool');
+    await queued(model.config.setMode('cool'));
     expect(model.config.mutations).toHaveLength(1);
   });
 
@@ -746,7 +753,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setMode('cool');
+    await queued(model.config.setMode('cool'));
     const mutation = model.config.mutations[0];
     const input = mutation(config, status);
 
@@ -759,7 +766,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
   test('setZoneActivityHold queues a single mutation', async () => {
     const { model } = createSystemModelForMutations();
 
-    await model.config.setZoneActivityHold('1', 'home', '2025-01-15T18:00:00');
+    await queued(model.config.setZoneActivityHold('1', 'home', '2025-01-15T18:00:00'));
     expect(model.config.mutations).toHaveLength(1);
   });
 
@@ -768,7 +775,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setZoneActivityHold('1', 'home', '2025-01-15T18:00:00');
+    await queued(model.config.setZoneActivityHold('1', 'home', '2025-01-15T18:00:00'));
     const mutation = model.config.mutations[0];
     const input = mutation(config, status);
 
@@ -786,7 +793,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setZoneActivityHold('1', '', null);
+    await queued(model.config.setZoneActivityHold('1', '', null));
     const mutation = model.config.mutations[0];
     const input = mutation(config, status);
 
@@ -802,7 +809,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
   test('setZoneActivityManualHold queues two mutations', async () => {
     const { model } = createSystemModelForMutations();
 
-    await model.config.setZoneActivityManualHold('1', 75, 68, '2025-01-15T18:00:00');
+    await queued(model.config.setZoneActivityManualHold('1', 75, 68, '2025-01-15T18:00:00'));
     expect(model.config.mutations).toHaveLength(2);
   });
 
@@ -811,7 +818,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setZoneActivityManualHold('1', 75, 68, '2025-01-15T18:00:00');
+    await queued(model.config.setZoneActivityManualHold('1', 75, 68, '2025-01-15T18:00:00'));
     const input = model.config.mutations[0](config, status);
 
     expect(input).toMatchObject({
@@ -830,7 +837,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setZoneActivityManualHold('1', 75, 68, '2025-01-15T18:00:00');
+    await queued(model.config.setZoneActivityManualHold('1', 75, 68, '2025-01-15T18:00:00'));
     const input = model.config.mutations[1](config, status);
 
     expect(input).toEqual({
@@ -848,7 +855,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const status = mockSystemStatus();
 
     // Set htsp close to clsp to trigger deadband
-    await model.config.setZoneActivityManualHold('1', 70, 70, null);
+    await queued(model.config.setZoneActivityManualHold('1', 70, 70, null));
     const input = model.config.mutations[0](config, status) as any;
 
     // Deadband should push them apart. The manual activity has htsp=68, clsp=74 defaults.
@@ -865,7 +872,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     config.cfgem = 'C';
     status.cfgem = 'F';
 
-    await model.config.setZoneActivityManualHold('1', 70, 70, null);
+    await queued(model.config.setZoneActivityManualHold('1', 70, 70, null));
     const input = model.config.mutations[0](config, status) as any;
 
     expect(Number(input.htsp)).toEqual(70);
@@ -880,7 +887,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     status.cfgem = 'C';
     jest.spyOn(model.config, 'getUnits').mockResolvedValue('C');
 
-    await model.config.setZoneActivityManualHold('1', 20, 20, null);
+    await queued(model.config.setZoneActivityManualHold('1', 20, 20, null));
     const input = model.config.mutations[0](config, status) as any;
 
     expect(Number(input.htsp)).toEqual(20);
@@ -892,7 +899,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setZoneActivityManualHold('1', 75, 68, null);
+    await queued(model.config.setZoneActivityManualHold('1', 75, 68, null));
     const input = model.config.mutations[0](config, status) as any;
 
     // Manual activity fan defaults to 'off' in fixture
@@ -904,7 +911,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setZoneActivityManualHold('1', 75, 68, null, 'high');
+    await queued(model.config.setZoneActivityManualHold('1', 75, 68, null, 'high'));
     const input = model.config.mutations[0](config, status) as any;
 
     expect(input.fan).toEqual('high');
@@ -916,7 +923,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const status = mockSystemStatus();
 
     // Only set cool setpoint. htsp=null means make clsp sticky.
-    await model.config.setZoneActivityManualHold('1', 80, null, null);
+    await queued(model.config.setZoneActivityManualHold('1', 80, null, null));
     const input = model.config.mutations[0](config, status) as any;
 
     // Manual activity defaults: htsp=68, clsp=74
@@ -932,7 +939,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     test('queues a single mutation', async () => {
       const { model } = createSystemModelForMutations();
 
-      await model.config.setHumidityConfig(ACTIVITY.HOME, 'on');
+      await queued(model.config.setHumidityConfig(ACTIVITY.HOME, 'on'));
       expect(model.config.mutations).toHaveLength(1);
     });
 
@@ -941,7 +948,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const config = mockSystemConfig();
       const status = mockSystemStatus();
 
-      await model.config.setHumidityConfig(ACTIVITY.HOME, 'on');
+      await queued(model.config.setHumidityConfig(ACTIVITY.HOME, 'on'));
       const input = model.config.mutations[0](config, status) as any;
 
       expect(input.serial).toEqual('ABC123DEF456');
@@ -956,7 +963,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const config = mockSystemConfig();
       const status = mockSystemStatus();
 
-      await model.config.setHumidityConfig(ACTIVITY.AWAY, 'on');
+      await queued(model.config.setHumidityConfig(ACTIVITY.AWAY, 'on'));
       const input = model.config.mutations[0](config, status) as any;
 
       expect(input.humidityAway).toBeDefined();
@@ -969,7 +976,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const config = mockSystemConfig();
       const status = mockSystemStatus();
 
-      await model.config.setHumidityConfig(ACTIVITY.VACATION, 'on');
+      await queued(model.config.setHumidityConfig(ACTIVITY.VACATION, 'on'));
       const input = model.config.mutations[0](config, status) as any;
 
       expect(input.humidityVacation).toBeDefined();
@@ -986,7 +993,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const config = mockSystemConfig();
       const status = mockSystemStatus();
 
-      await model.config.setHumidityConfig(activity, 'on');
+      await queued(model.config.setHumidityConfig(activity, 'on'));
       const input = model.config.mutations[0](config, status) as any;
 
       expect(input.humidityHome).toBeDefined();
@@ -997,7 +1004,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const config = mockSystemConfig();
       const status = mockSystemStatus();
 
-      await model.config.setHumidityConfig(ACTIVITY.HOME, undefined, 'on');
+      await queued(model.config.setHumidityConfig(ACTIVITY.HOME, undefined, 'on'));
       const input = model.config.mutations[0](config, status) as any;
 
       expect(input.humidityHome.humid).toEqual('on');
@@ -1010,7 +1017,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const status = mockSystemStatus();
 
       // 40% -> convertCharHum2SystemHum(40) -> 8
-      await model.config.setHumidityConfig(ACTIVITY.HOME, undefined, undefined, 40);
+      await queued(model.config.setHumidityConfig(ACTIVITY.HOME, undefined, undefined, 40));
       const input = model.config.mutations[0](config, status) as any;
 
       expect(input.humidityHome.rhtg).toEqual(8);
@@ -1022,7 +1029,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const status = mockSystemStatus();
 
       // 52% -> convertCharDehum2SystemDehum(52) -> 4
-      await model.config.setHumidityConfig(ACTIVITY.HOME, undefined, undefined, undefined, 52);
+      await queued(model.config.setHumidityConfig(ACTIVITY.HOME, undefined, undefined, undefined, 52));
       const input = model.config.mutations[0](config, status) as any;
 
       expect(input.humidityHome.rclg).toEqual(4);
@@ -1034,7 +1041,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
       const status = mockSystemStatus();
 
       // Only set humidifier to 'on', rest should carry existing config
-      await model.config.setHumidityConfig(ACTIVITY.HOME, 'on');
+      await queued(model.config.setHumidityConfig(ACTIVITY.HOME, 'on'));
       const input = model.config.mutations[0](config, status) as any;
 
       // Should still have the original rhtg and rclg from humidityHome fixture
@@ -1057,7 +1064,7 @@ describe('SystemConfigModelGraphQL mutations', () => {
     const callCount = client.query.mock.calls.length;
 
     // Queue a mutation
-    await model.config.setMode('cool');
+    await queued(model.config.setMode('cool'));
     expect(model.config.mutations).toHaveLength(1);
 
     // Fetch should be skipped
@@ -1070,8 +1077,8 @@ describe('SystemConfigModelGraphQL mutations', () => {
   test('multiple setMode calls accumulate mutations', async () => {
     const { model } = createSystemModelForMutations();
 
-    await model.config.setMode('cool');
-    await model.config.setMode('heat');
+    await queued(model.config.setMode('cool'));
+    await queued(model.config.setMode('heat'));
     // Each setMode pushes 1 mutation; push() is async but doesn't await here
     expect(model.config.mutations.length).toBeGreaterThanOrEqual(1);
   });
@@ -1118,7 +1125,7 @@ describe('error handling', () => {
     client.query.mockResolvedValue(response);
     const model = new SystemModelGraphQL(client, 'ABC123DEF456');
 
-    await model.config.setZoneActivityManualHold('1', 75, 68, null);
+    await queued(model.config.setZoneActivityManualHold('1', 75, 68, null));
     const config = mockSystemConfig();
     // Remove manual activity from the config passed to the mutation closure too
     config.zones[0].activities = config.zones[0].activities.filter(a => a.type !== 'manual');
@@ -1201,7 +1208,7 @@ describe('zone 2 operations', () => {
     const config = mockSystemConfig();
     const status = mockSystemStatus();
 
-    await model.config.setZoneActivityManualHold('2', 76, 66, null);
+    await queued(model.config.setZoneActivityManualHold('2', 76, 66, null));
     const input = model.config.mutations[0](config, status) as any;
 
     expect(input.serial).toEqual('ABC123DEF456');

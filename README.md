@@ -66,7 +66,7 @@ This is a community-maintained fork of [homebridge-carrier-infinity](https://git
 ## Know before you rely on it
 
 - **Don't use it as your only freeze protection.** Set that on the thermostat itself, so it works without the internet.
-- **A change usually arrives in a few seconds.** On the system below it took 2 to 3 seconds each way. Carrier's service can be slower, so allow a minute or two before you decide a change was lost.
+- **A change usually arrives in a few seconds.** On the system below it took 2 to 3 seconds each way. Apple Home shows a change as done once Carrier has accepted it, and as failed if Carrier rejects it or doesn't answer within 8 seconds. The thermostat itself can take longer to follow when Carrier's service is slow.
 - **Readings refresh when you open Apple Home,** and otherwise every 30 minutes, so an automation based on temperature can start late.
 
 ## Tested on a real system

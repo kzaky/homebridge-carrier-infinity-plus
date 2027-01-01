@@ -111,19 +111,21 @@ class FanSpeed extends ThermostatCharacteristicWrapper {
   };
 
   set = async (value: CharacteristicValue) => {
-    // if we are trying to control fan, and system is off, set to fan only mode
-    if (await this.system.config.getMode() === SYSTEM_MODE.OFF) {
-      await this.system.config.setMode(SYSTEM_MODE.FAN_ONLY);
-    }
-
-    // set fan speed
-    return await this.system.config.setZoneActivityManualHold(
-      this.context.zone,
-      null,
-      null,
-      await this.getHoldTime(),
-      convertCharFan2SystemFan(value),
-    );
+    const hold_time = await this.getHoldTime();
+    const system_off = await this.system.config.getMode() === SYSTEM_MODE.OFF;
+    // Both changes are queued together, so they are sent as one batch.
+    await Promise.all([
+      // if we are trying to control fan, and system is off, set to fan only mode
+      system_off ? this.system.config.setMode(SYSTEM_MODE.FAN_ONLY) : undefined,
+      // set fan speed
+      this.system.config.setZoneActivityManualHold(
+        this.context.zone,
+        null,
+        null,
+        hold_time,
+        convertCharFan2SystemFan(value),
+      ),
+    ]);
   };
 }
 
@@ -140,21 +142,23 @@ class TargetFanState extends ThermostatCharacteristicWrapper {
   };
 
   set = async (value: CharacteristicValue) => {
-    // if we are trying to control fan, and system is off, set to fan only mode
-    if (await this.system.config.getMode() === SYSTEM_MODE.OFF) {
-      await this.system.config.setMode(SYSTEM_MODE.FAN_ONLY);
-    }
-
-    // set fan speed to switch between auto and manual
-    return await this.system.config.setZoneActivityManualHold(
-      this.context.zone,
-      null,
-      null,
-      await this.getHoldTime(),
-      value === this.Characteristic.TargetFanState.AUTO ?
-        FAN_MODE.OFF :  // fan off is auto
-        FAN_MODE.MED, // moving to manual defaults to med
-    );
+    const hold_time = await this.getHoldTime();
+    const system_off = await this.system.config.getMode() === SYSTEM_MODE.OFF;
+    // Both changes are queued together, so they are sent as one batch.
+    await Promise.all([
+      // if we are trying to control fan, and system is off, set to fan only mode
+      system_off ? this.system.config.setMode(SYSTEM_MODE.FAN_ONLY) : undefined,
+      // set fan speed to switch between auto and manual
+      this.system.config.setZoneActivityManualHold(
+        this.context.zone,
+        null,
+        null,
+        hold_time,
+        value === this.Characteristic.TargetFanState.AUTO ?
+          FAN_MODE.OFF :  // fan off is auto
+          FAN_MODE.MED, // moving to manual defaults to med
+      ),
+    ]);
   };
 }
 

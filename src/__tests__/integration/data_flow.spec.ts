@@ -26,6 +26,13 @@ import { convertCharHum2SystemHum, convertCharDehum2SystemDehum } from '../../he
 // Helpers
 // ---------------------------------------------------------------------------
 
+// A change now waits until Carrier has accepted it. This starts one and
+// returns once it is queued, so a test can look at what was queued.
+async function queued(change: Promise<void>): Promise<void> {
+  change.catch(() => undefined);
+  await jest.advanceTimersByTimeAsync(10);
+}
+
 function mockGraphQLClient() {
   return {
     username: 'testuser',
@@ -158,7 +165,7 @@ describe('Integration: write flow', () => {
   });
 
   test('setMode queues mutation that produces correct input', async () => {
-    await system.config.setMode('cool');
+    await queued(system.config.setMode('cool'));
     expect(system.config.mutations.length).toBeGreaterThan(0);
 
     const config = mockSystemConfig();
@@ -169,7 +176,7 @@ describe('Integration: write flow', () => {
   });
 
   test('setZoneActivityHold queues hold-on mutation', async () => {
-    await system.config.setZoneActivityHold('1', 'away', '17:00');
+    await queued(system.config.setZoneActivityHold('1', 'away', '17:00'));
     expect(system.config.mutations.length).toBeGreaterThan(0);
 
     const config = mockSystemConfig();
@@ -186,7 +193,7 @@ describe('Integration: write flow', () => {
   });
 
   test('setZoneActivityHold with empty activity turns hold off', async () => {
-    await system.config.setZoneActivityHold('1', '', '17:00');
+    await queued(system.config.setZoneActivityHold('1', '', '17:00'));
     expect(system.config.mutations.length).toBeGreaterThan(0);
 
     const config = mockSystemConfig();
@@ -203,7 +210,7 @@ describe('Integration: write flow', () => {
   });
 
   test('setZoneActivityManualHold queues two mutations: activity update then hold', async () => {
-    await system.config.setZoneActivityManualHold('1', 74, null, '');
+    await queued(system.config.setZoneActivityManualHold('1', 74, null, ''));
 
     expect(system.config.mutations.length).toBe(2);
 
@@ -231,7 +238,7 @@ describe('Integration: write flow', () => {
   });
 
   test('setHumidityConfig queues mutation with correct humidity input', async () => {
-    await system.config.setHumidityConfig(ACTIVITY.HOME, 'on', undefined, 35);
+    await queued(system.config.setHumidityConfig(ACTIVITY.HOME, 'on', undefined, 35));
     expect(system.config.mutations.length).toBeGreaterThan(0);
 
     const config = mockSystemConfig();
@@ -247,7 +254,7 @@ describe('Integration: write flow', () => {
   });
 
   test('setHumidityConfig for away targets humidityAway', async () => {
-    await system.config.setHumidityConfig(ACTIVITY.AWAY, undefined, 'on', undefined, 52);
+    await queued(system.config.setHumidityConfig(ACTIVITY.AWAY, undefined, 'on', undefined, 52));
     expect(system.config.mutations.length).toBeGreaterThan(0);
 
     const config = mockSystemConfig();

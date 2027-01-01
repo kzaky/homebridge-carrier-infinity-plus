@@ -1,5 +1,5 @@
 import { ACTIVITY, SUBSCRIPTION } from './api/constants';
-import { SystemModelGraphQL } from './api/models_graphql';
+import { changeRequestedAt, ChangeNotSentError, SystemModelGraphQL } from './api/models_graphql';
 import { Service, Characteristic, Logger } from 'homebridge';
 import { CharacteristicValue, UnknownContext, WithUUID } from 'homebridge';
 
@@ -115,14 +115,17 @@ export abstract class CharacteristicWrapper extends Wrapper {
       const set = this.set;
       characteristic.onSet(async (value) => {
         try {
-          await set(value);
+          await changeRequestedAt.run(Date.now(), () => set(value));
         } catch (e) {
           const { HapStatusError, HAPStatus } = this.platform.api.hap;
           if (e instanceof HapStatusError) {
             throw e;
           }
           this.log.warn('Change not sent:', e instanceof Error ? e.message : String(e));
-          throw new HapStatusError(HAPStatus.NOT_ALLOWED_IN_CURRENT_STATE);
+          // Refused by a safety check, or allowed but not delivered to Carrier.
+          throw new HapStatusError(
+            e instanceof ChangeNotSentError ? HAPStatus.SERVICE_COMMUNICATION_FAILURE : HAPStatus.NOT_ALLOWED_IN_CURRENT_STATE,
+          );
         }
       });
     }

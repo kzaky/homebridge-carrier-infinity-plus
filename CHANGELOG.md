@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+HomeKit is told a change is done only after Carrier has accepted it. Not yet tried on a real thermostat: the tests use a simulated Carrier service.
+
+- A change that Carrier rejects, or that can't be sent, now shows as an error in Apple Home. Before, Apple Home showed it as done and the tile went back to the old value a few seconds later, with the reason only in the log.
+- A change that Carrier has not confirmed within 8 seconds is an error in Apple Home. If it had not been sent yet, it is not sent later.
+- Several quick changes to the same setting are sent as one. Setting 20, then 21, then 22 sends 22 only. Before, the thermostat received all three.
+- After a change, Apple Home keeps showing the new value. Before, a read in the first seconds could show the old one.
+- Changes are sent half a second after you make them, not two seconds.
+- In auto mode, a single target temperature sent without the heating and cooling temperatures is refused. Before, it was accepted and did nothing.
+- A temperature sent together with a mode change, as a scene does, is applied to the new mode. Before, it was applied to the old one, or dropped when the old mode was auto.
+- One change that fails a safety check no longer stops other changes made at the same moment.
+
 ## [1.12.2] - 2026-12-31
 
 Now tested on a real Carrier Infinity system. The plugin itself works the same as in 1.12.1, so there is nothing to change after you update.
