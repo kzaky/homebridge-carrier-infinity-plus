@@ -108,7 +108,7 @@ Only the email and password are needed. Everything is in the plugin's settings i
 
 - Homebridge stores your password in plain text in `config.json`, as it does for every plugin. Keep that file private.
 - The plugin talks only to Carrier's own sign-in and data services, over HTTPS. It collects nothing.
-- Your sign-in token stays out of the log. The log does name your systems and zones, so read a log before you post it.
+- Your sign-in token stays out of the log. The log does include your system's serial number and zone names, so read a log before you post it.
 
 ## Support this plugin
 
