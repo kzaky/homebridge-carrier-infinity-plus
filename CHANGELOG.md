@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.4] - 2026-12-31
+
+Documentation only. The plugin itself works the same as in 1.12.3, so there is nothing to change after you update.
+
+- The README now says what was checked on a real Carrier Infinity system with 1.12.3: Carrier accepted a setpoint change from Apple Home about a second after it was sent, Apple Home showed it as done only then, and it took 2 to 3 seconds end to end.
+- It also lists what is still only tested with a simulated service: a change Carrier rejects or can't receive, several quick changes sent as one, and auto mode.
+
 ## [1.12.3] - 2026-12-31
 
 HomeKit is told a change is done only after Carrier has accepted it. Tested with a simulated Carrier service.
