@@ -10,9 +10,11 @@ If the manufacturer's app works for you, you have what you need: the plugin uses
 [![ci](https://img.shields.io/github/actions/workflow/status/kzaky/homebridge-carrier-infinity-plus/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/kzaky/homebridge-carrier-infinity-plus/actions/workflows/ci.yml)
 [![licence](https://img.shields.io/github/license/kzaky/homebridge-carrier-infinity-plus?style=flat-square)](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/LICENSE)
 [![certified-by-homebridge](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/homebridge/plugins/latest/assets/badges/homebridge-carrier-infinity-plus.json&style=flat-square&logo=homebridge&logoColor=white&label=)](https://github.com/homebridge/plugins/wiki/Certified-by-Homebridge)
+[![sponsor](https://img.shields.io/github/sponsors/kzaky?style=flat-square&logo=githubsponsors&label=sponsor)](https://github.com/sponsors/kzaky)
 
 [Troubleshooting](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/docs/troubleshooting.md) ·
 [What's new](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CHANGELOG.md) ·
+[Settings](#settings) ·
 [Contribute](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CONTRIBUTING.md)
 
 ## Set it up
@@ -71,6 +73,10 @@ This is a community-maintained fork of [homebridge-carrier-infinity](https://git
 
 ## Tested on a real system
 
+<p align="center"><img src="https://raw.githubusercontent.com/kzaky/homebridge-carrier-infinity-plus/main/assets/apple-home-and-carrier-app.png" width="620" alt="The Carrier Thermostat tile in Apple Home showing Heat to 21.0 degrees, beside the Carrier app showing a 21.0 degree setpoint and heating"></p>
+
+<p align="center"><em>Apple Home on the left and the Carrier app on the right, on the system below.</em></p>
+
 Checked on 31 December 2026 on a Carrier Infinity system with one zone, set to °C, in heating mode, on Homebridge 2.6.0:
 
 - **Switching from the original plugin** kept the tile, its room and its name. The settings and the child bridge carried over.
@@ -79,6 +85,41 @@ Checked on 31 December 2026 on a Carrier Infinity system with one zone, set to �
 - **Version 1.12.3 was checked the same day.** Carrier accepted a setpoint change from Apple Home about a second after it was sent, and Apple Home showed it as done only then. The change took 2 to 3 seconds end to end, with no warnings in the log.
 
 Not yet tried on a real system: °F systems, more than one zone, cooling, auto mode, heat pumps, and the fan, activity and humidifier options. The same goes for what happens when Carrier rejects a change or can't be reached, and for several quick changes being sent as one. The tests cover them with a simulated Carrier service. If you run one of these, [tell us how it goes](https://github.com/kzaky/homebridge-carrier-infinity-plus/issues/new/choose).
+
+## Settings
+
+Only the email and password are needed. Everything is in the plugin's settings in Homebridge, or in `config.json` under the platform `CarrierInfinity`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `username` | none | The email from the manufacturer's app |
+| `password` | none | The password from the manufacturer's app |
+| `allowChanges` | `false` | Let Apple Home change the thermostat. While it's off, the plugin is view-only |
+| `holdBehavior` | `forever` | How long a change from Apple Home holds: `forever`, `activity` (until the next scheduled activity), `for_x` (for a number of hours) or `until_x` (until a time of day) |
+| `holdArgument` | none | The hours or the time, as `HH:MM`, for `for_x` and `until_x` |
+| `showOutdoorTemperatureSensor` | `false` | Add the outdoor temperature |
+| `showFanControl` | `false` | Add the fan |
+| `showIndoorHumiditySensors` | `false` | Add each thermostat's humidity as its own sensor |
+| `showZoneComfortActivityControls` | `false` | Add a switch for each comfort activity in each zone. Beta |
+| `showHumidifierDehumidifier` | `false` | Add the humidifier and dehumidifier |
+| `systems` | all | Serial numbers of the systems to show. Leave it empty to show them all. A number that isn't on your account removes no tiles, and the log says which one to check |
+
+## Privacy
+
+- Homebridge stores your password in plain text in `config.json`, as it does for every plugin. Keep that file private.
+- The plugin talks only to Carrier's own sign-in and data services, over HTTPS. It collects nothing.
+- Your sign-in token stays out of the log. The log does include your system's serial number and zone names, so read a log before you post it.
+
+## Support this plugin
+
+I maintain this on evenings and weekends. If it's useful to you, [sponsoring it](https://github.com/sponsors/kzaky) pays for equipment I don't own, so I can reproduce bugs on systems like yours instead of guessing. One-time amounts are welcome.
+
+## Help and contributing
+
+- [Report a problem or suggest something](https://github.com/kzaky/homebridge-carrier-infinity-plus/issues/new/choose)
+- [Troubleshooting](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/docs/troubleshooting.md)
+- [Contribute code](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/CONTRIBUTING.md)
+- [Report a security problem](https://github.com/kzaky/homebridge-carrier-infinity-plus/blob/main/SECURITY.md)
 
 ## Credits
 
