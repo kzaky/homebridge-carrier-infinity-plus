@@ -1,13 +1,15 @@
 # Changelog
 
-## [Unreleased]
+## [1.12.2] - 2026-12-31
 
-Documentation and development tools only. The plugin works the same as in 1.12.1.
+Now tested on a real Carrier Infinity system. The plugin itself works the same as in 1.12.1, so there is nothing to change after you update.
 
 - The README now says what was checked on a real Carrier Infinity system (one zone, °C, heating): the switch from the original plugin, the readings, and changes in both directions. It also lists what has only been tested with a simulated service.
 - Changes usually arrive in 2 to 3 seconds, not a minute or two. The README and troubleshooting page say so.
 - Troubleshooting explains the one-time `illegal value` warnings on the first start after switching from the original plugin.
 - Updated the tools used to build and test the plugin, clearing all 29 `npm audit` reports (1 critical, 6 high, 21 moderate, 1 low). All were in development tools. What gets installed with the plugin had none before or after.
+- The README shows the Homebridge uninstall dialog in the switching steps, with **Remove plugin config?** unticked.
+- The development tools moved to ESLint 10.
 
 ## [1.12.1] - 2026-12-31
 
