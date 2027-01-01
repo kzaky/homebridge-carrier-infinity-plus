@@ -47,6 +47,21 @@
           "functionBody": "return model.holdBehavior.endsWith('_x');"
         }
       },
+      "statusFeed": {
+        "title": "Status feed for other programs on this computer",
+        "type": "boolean",
+        "default": false
+      },
+      "statusFeedPort": {
+        "title": "Status feed port",
+        "type": "integer",
+        "default": 8589,
+        "minimum": 1024,
+        "maximum": 65535,
+        "condition": {
+          "functionBody": "return model.statusFeed === true;"
+        }
+      },
       "showOutdoorTemperatureSensor": {
         "title": "Show Outdoor Temperature Sensors",
         "type": "boolean",
@@ -150,6 +165,18 @@
           "helpvalue": "<em class='primary-text'>Show the thermostat's environmental sensors as discete sensors in HomeKit (as opposed to only being shown as part of the thermostat accessory in HomeKit).</em>"
         },
         "showIndoorHumiditySensors"
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Status feed",
+      "items": [
+        {
+          "type": "help",
+          "helpvalue": "<em class='primary-text'>For a dashboard or script running on the same computer as Homebridge. It shows the readings the plugin already has as JSON at <code>http://127.0.0.1:8589/state</code>. It is read-only, can't be opened from another device, and makes no extra requests to Carrier. Leave it off if nothing uses it.</em>"
+        },
+        "statusFeed",
+        "statusFeedPort"
       ]
     },
     {

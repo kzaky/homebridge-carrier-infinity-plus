@@ -100,6 +100,9 @@ import { OutdoorTemperatureAccessory } from './accessory_oat';
 import { EnvSensorAccessory } from './accessory_envsensor';
 import { ComfortActivityAccessory } from './accessory_comfort_activity';
 import { InfinityGraphQLClient } from './api/graphql_client';
+import { StatusFeed } from './status_feed';
+import { createServer, get } from 'http';
+import { AddressInfo } from 'net';
 
 function createPlatform(configOverrides: any = {}) {
   const log = mockLogger();
@@ -140,6 +143,72 @@ beforeEach(() => {
 });
 
 describe('CarrierInfinityHomebridgePlatform', () => {
+
+  describe('status feed', () => {
+    function shutdown(api: any): void {
+      api.on.mock.calls.find((c: any[]) => c[0] === 'shutdown')[1]();
+    }
+
+    async function freePort(): Promise<number> {
+      const server = createServer();
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+      const port = (server.address() as AddressInfo).port;
+      await new Promise(resolve => server.close(resolve));
+      return port;
+    }
+
+    async function read(port: number): Promise<any> {
+      return new Promise((resolve, reject) => {
+        get(`http://127.0.0.1:${port}/state`, res => {
+          let body = '';
+          res.on('data', chunk => body += chunk);
+          res.on('end', () => resolve(JSON.parse(body)));
+        }).on('error', reject);
+      });
+    }
+
+    test('is off unless the owner turns it on', async () => {
+      const { platform, api, log } = createPlatform();
+      getDidFinishLaunchingCallback(api)();
+      await new Promise(resolve => setImmediate(resolve));
+      expect((platform as any).status_feed).toBeUndefined();
+      expect(log.info).not.toHaveBeenCalledWith(expect.stringContaining('Status feed'));
+      shutdown(api);
+    });
+
+    test.each(['true', 1, 'yes'])('a setting of %p does not turn it on', (value) => {
+      const { platform, api } = createPlatform({ statusFeed: value });
+      getDidFinishLaunchingCallback(api)();
+      expect((platform as any).status_feed).toBeUndefined();
+      shutdown(api);
+    });
+
+    test('when on, it shows the systems and whether changes are allowed, and stops at shutdown', async () => {
+      const port = await freePort();
+      const { platform, api, log } = createPlatform({ statusFeed: true, statusFeedPort: port });
+      platform.systems['ABC123DEF456'] = mockSystemModel('ABC123DEF456') as any;
+      getDidFinishLaunchingCallback(api)();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(log.info).toHaveBeenCalledWith(`Status feed: http://127.0.0.1:${port}/state (read-only, this computer only).`);
+      expect(await read(port)).toMatchObject({
+        version: 1,
+        allowChanges: false,
+        systems: [{ serial: 'ABC123DEF456', status: 'starting', zones: [] }],
+      });
+      shutdown(api);
+      await expect(read(port)).rejects.toThrow();
+    });
+
+    test.each([80, 0, 70000, 8589.5, 'abc'])('a port of %p is replaced by the default, with a warning', (bad) => {
+      const { platform, api, log } = createPlatform({ statusFeed: true, statusFeedPort: bad });
+      const start = jest.spyOn(StatusFeed.prototype, 'start').mockResolvedValue(0);
+      getDidFinishLaunchingCallback(api)();
+      expect(log.warn).toHaveBeenCalledWith(`Status feed: port ${bad} is not between 1024 and 65535. Using 8589.`);
+      expect((platform as any).status_feed.options.port).toBe(8589);
+      start.mockRestore();
+      shutdown(api);
+    });
+  });
 
   describe('constructor', () => {
     test('logs error when username is missing', () => {
