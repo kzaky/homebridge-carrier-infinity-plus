@@ -88,7 +88,10 @@ describe.each([
         await expect(c.handleGetRequest()).resolves.toBeDefined();
       }
       if (c.setHandler) {
-        expect(await c.handleSetRequest(c.value).catch((e: unknown) => e)).not.toBe(NO_RESPONSE);
+        // A change waits for Carrier, so let the time for that pass.
+        const result = c.handleSetRequest(c.value).catch((e: unknown) => e);
+        await jest.advanceTimersByTimeAsync(20_000);
+        expect(await result).not.toBe(NO_RESPONSE);
       }
     }
   });

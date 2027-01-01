@@ -15,6 +15,7 @@ import {
 } from '../helpers';
 import { MemoizeExpiring } from 'typescript-memoize';
 import { Mutex, tryAcquire, E_ALREADY_LOCKED, E_CANCELED, E_TIMEOUT } from 'async-mutex';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Logger } from 'homebridge';
 import hash from 'object-hash';
 import { PrefixLogger } from '../helper_logging';
@@ -257,6 +258,18 @@ class UnifiedSystemModelGraphQL extends BaseModelGraphQL {
       throw new Error('System data not yet available (API has not responded successfully)');
     }
     return this.data_object.config;
+  }
+
+  /**
+   * Put a change Carrier has accepted into the cached copy. The hash follows,
+   * so if Carrier later reports something else, HomeKit is told.
+   */
+  applyAcceptedChange(apply: (config: InfinitySystemConfig) => void): void {
+    if (!this.isDataAvailable) {
+      return;
+    }
+    apply(this.data_object.config);
+    this.data_object_hash = this.hashDataObject(this.data_object);
   }
 
   // Public method to force a fresh fetch, bypassing memoization
@@ -665,6 +678,40 @@ export class SystemConfigModelReadOnlyGraphQL {
   }
 }
 
+// Changes made within this time of each other are sent together.
+const BATCH_WINDOW_MS = 500;
+// HomeKit gives up on a change after 10 seconds. Answer before that.
+const SEND_DEADLINE_MS = 8 * 1000;
+// Carrier needs a moment before a change shows up when read back.
+const PROPAGATION_WAIT_MS = 5 * 1000;
+
+/** A change was allowed, but it could not be delivered to Carrier. */
+export class ChangeNotSentError extends Error {}
+
+/**
+ * When HomeKit asked for the change being handled, in ms. HomeKit's wait
+ * starts then, and reading from Carrier before queueing uses part of it.
+ */
+export const changeRequestedAt = new AsyncLocalStorage<number>();
+
+type ConfigMutationInput = InfinityConfigInput | InfinityZoneActivityInput | InfinityZoneConfigInput;
+
+/** One change from HomeKit: one or more requests, and whoever is waiting for the result. */
+interface PendingChange {
+  mutations: ConfigMutationGraphQL[];
+  settled: boolean;
+  expired: boolean;
+  resolve: () => void;
+  reject: (reason: Error) => void;
+}
+
+/** One request to Carrier, and the changes it carries. */
+interface PlannedRequest {
+  key: string;
+  input: ConfigMutationInput;
+  changes: Set<PendingChange>;
+}
+
 /**
  * Config Mutation Interface
  */
@@ -697,12 +744,149 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
     await super.fetch();
   }
 
-  private async push(): Promise<void> {
-    // Emit local mutation event for immediate HK updates
-    this.events.emit(SUBSCRIPTION.CONFIG_MUTATE);
+  // Who is waiting for each queued mutation.
+  private pending = new Map<ConfigMutationGraphQL, PendingChange>();
+  // Ends the wait after a push early, when another change is queued.
+  private wakePropagationWait?: () => void;
+  // A mode change that is queued or being sent.
+  private requestedMode?: string;
+  private modeRequests = 0;
 
+  /**
+   * The mode HomeKit has asked for, while that change is still on its way.
+   * A temperature sent together with a mode change belongs to the new mode.
+   */
+  getRequestedMode(): string | undefined {
+    return this.requestedMode;
+  }
+
+  /**
+   * Queue a change and wait until Carrier has accepted it.
+   *
+   * Rejects if the change is refused, fails, or takes longer than HomeKit
+   * waits, so HomeKit never shows a change as done when it was not sent.
+   */
+  private enqueue(...mutations: ConfigMutationGraphQL[]): Promise<void> {
+    const time_left = SEND_DEADLINE_MS - (Date.now() - (changeRequestedAt.getStore() ?? Date.now()));
+    const too_late = `Carrier did not confirm the change within ${SEND_DEADLINE_MS / 1000} seconds.`;
+    if (time_left <= 0) {
+      // HomeKit has stopped waiting and shows an error. Sending now would be a surprise.
+      return Promise.reject(new ChangeNotSentError(`${too_late} It was not sent.`));
+    }
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        // Not sent yet: it is skipped. Already on its way: it can't be recalled.
+        change.expired = true;
+        change.reject(new ChangeNotSentError(`${too_late} If it was already on its way, it may still arrive.`));
+      }, time_left);
+      const change: PendingChange = {
+        mutations,
+        settled: false,
+        expired: false,
+        resolve: () => {
+          if (!change.settled) {
+            change.settled = true;
+            clearTimeout(timer);
+            resolve();
+          }
+        },
+        reject: (reason: Error) => {
+          if (!change.settled) {
+            change.settled = true;
+            clearTimeout(timer);
+            reject(reason);
+          }
+        },
+      };
+      for (const mutation of mutations) {
+        this.pending.set(mutation, change);
+        this.mutations.push(mutation);
+      }
+      this.wakePropagationWait?.();
+      this.push();
+    });
+  }
+
+  private changeFor(mutation: ConfigMutationGraphQL): PendingChange {
+    let change = this.pending.get(mutation);
+    if (!change) {
+      // Queued directly, with nobody waiting for the result.
+      const direct: PendingChange = {
+        mutations: [mutation],
+        settled: false,
+        expired: false,
+        resolve: () => {
+          direct.settled = true;
+        },
+        reject: () => {
+          direct.settled = true;
+        },
+      };
+      change = direct;
+      this.pending.set(mutation, change);
+    }
+    return change;
+  }
+
+  private static requestKey(input: ConfigMutationInput): string {
+    if ('activityType' in input && 'zoneId' in input) {
+      return `activity:${input.zoneId}:${input.activityType}`;
+    } else if ('zoneId' in input) {
+      return `zone:${input.zoneId}`;
+    }
+    return 'system';
+  }
+
+  /**
+   * Work out the requests for a batch of changes.
+   *
+   * Each change is worked out on top of the ones before it. A change that
+   * can't be made safely is refused by itself, with all of its requests. A
+   * request that repeats an earlier one for the same target and fields
+   * replaces it, so of several quick setpoint changes only the last is sent.
+   */
+  private planRequests(
+    batch: ConfigMutationGraphQL[],
+    config: InfinitySystemConfig,
+    status: InfinitySystemStatus,
+  ): PlannedRequest[] {
+    let requests: PlannedRequest[] = [];
+    const changes = new Set(batch.map(m => this.changeFor(m)));
+    for (const change of changes) {
+      if (change.settled) {
+        continue;
+      }
+      const scratch: InfinitySystemConfig = JSON.parse(JSON.stringify(config));
+      const inputs: ConfigMutationInput[] = [];
+      try {
+        for (const mutation of change.mutations) {
+          const input = mutation(scratch, status);
+          this.applyMutationToLocalConfig(input, scratch);
+          inputs.push(input);
+        }
+      } catch (e) {
+        change.reject(e instanceof Error ? e : new Error(String(e)));
+        continue;
+      }
+      for (const input of inputs) {
+        this.applyMutationToLocalConfig(input, config);
+        const key = SystemConfigModelGraphQL.requestKey(input);
+        const fields = Object.keys(input).sort().join();
+        const last = [...requests].reverse().find(r => r.key === key);
+        const merged = new Set([change]);
+        if (last && Object.keys(last.input).sort().join() === fields) {
+          last.changes.forEach(c => merged.add(c));
+          requests = requests.filter(r => r !== last);
+        }
+        requests.push({ key, input, changes: merged });
+      }
+    }
+    return requests;
+  }
+
+  private async push(): Promise<void> {
     // Wait a bit to batch mutations
-    await new Promise(r => setTimeout(r, 2000));
+    await new Promise(r => setTimeout(r, BATCH_WINDOW_MS));
 
     // Cancel any pending pushes
     const write_lock = (this.unified as unknown as { write_lock: Mutex }).write_lock;
@@ -710,12 +894,14 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
 
     try {
       await write_lock.runExclusive(async () => {
-        if (this.mutations.length === 0) {
-          return;
-        }
         // Changes this push is responsible for. Later ones have their own push.
         const batch = [...this.mutations];
-        const executedInputs: (InfinityConfigInput | InfinityZoneActivityInput | InfinityZoneConfigInput)[] = [];
+        if (batch.length === 0) {
+          return;
+        }
+        const changes = new Set(batch.map(m => this.changeFor(m)));
+        const sentInputs: ConfigMutationInput[] = [];
+        let failure: unknown;
 
         try {
           // Fetch fresh config to ensure we don't overwrite other data
@@ -723,24 +909,63 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
           const localConfig = JSON.parse(JSON.stringify(this.unified.getConfig()));
           const status = this.unified.getStatus();
 
-          for (const mutation of batch) {
-            const input = mutation(localConfig, status);
-            await this.executeMutation(input);
-            this.mutations = this.mutations.filter(m => m !== mutation);
-            this.applyMutationToLocalConfig(input, localConfig);
-            executedInputs.push(input);
+          const requests = this.planRequests(batch, localConfig, status);
+          for (const request of requests) {
+            const waiting = [...request.changes].filter(c => !c.expired);
+            if (waiting.length === 0) {
+              // HomeKit was already told this change failed. Don't send it late.
+              continue;
+            }
+            await this.executeMutation(request.input);
+            sentInputs.push(request.input);
+            // Carrier accepted it. Show it now, not the value from before.
+            this.unified.applyAcceptedChange(config => this.applyMutationToLocalConfig(request.input, config));
+            const later = requests.slice(requests.indexOf(request) + 1);
+            for (const change of request.changes) {
+              if (!later.some(r => r.changes.has(change))) {
+                change.resolve();
+              }
+            }
           }
+        } catch (e) {
+          failure = e;
         } finally {
           // On failure, drop what was not sent. Left queued, it would block
           // fetch() and be sent later along with an unrelated change. Done
           // before the lock is released, so a waiting push can't send it.
           this.mutations = this.mutations.filter(m => !batch.includes(m));
+          batch.forEach(m => this.pending.delete(m));
         }
 
-        this.log.info('... pushing changes complete.');
+        if (failure !== undefined) {
+          const errorMessage = Axios.isAxiosError(failure) ? (failure as AxiosError).message : String(failure);
+          this.log.error('Failed to push updates: ', errorMessage);
+          for (const change of changes) {
+            change.reject(new ChangeNotSentError(`Carrier did not accept the change (${errorMessage})`));
+          }
+          // Show HomeKit the thermostat's real values again.
+          this.events.emit(SUBSCRIPTION.CONFIG_MUTATE);
+          return;
+        }
+        // Anything left was refused or skipped above.
+        changes.forEach(change => change.reject(new ChangeNotSentError('The change was not sent')));
 
-        // Wait before checking propagation (like the old REST API code)
-        await new Promise(r => setTimeout(r, 5000));
+        if (sentInputs.length === 0) {
+          return;
+        }
+        this.log.info('... pushing changes complete.');
+        this.events.emit(SUBSCRIPTION.CONFIG_MUTATE);
+
+        // Wait before checking propagation (like the old REST API code).
+        // A new change ends the wait: its own push does the checking.
+        await new Promise<void>(r => {
+          const timer = setTimeout(r, PROPAGATION_WAIT_MS);
+          this.wakePropagationWait = () => {
+            clearTimeout(timer);
+            r();
+          };
+        });
+        this.wakePropagationWait = undefined;
 
         // If new mutations came in during push, skip the confirmation check
         // The next push will handle refreshing from remote API state
@@ -749,10 +974,16 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
         }
 
         // Fetch fresh data and verify each mutation's fields landed
-        await this.unified.forceFreshFetch();
+        try {
+          await this.unified.forceFreshFetch();
+        } catch (e) {
+          const errorMessage = Axios.isAxiosError(e) ? (e as AxiosError).message : String(e);
+          this.log.warn('Carrier accepted the change, but reading it back failed: ', errorMessage);
+          return;
+        }
         const actualConfig = this.unified.getConfig();
 
-        if (executedInputs.every(input => this.verifyMutationLanded(input, actualConfig))) {
+        if (sentInputs.every(input => this.verifyMutationLanded(input, actualConfig))) {
           this.log.debug('Successful propagation to carrier api is confirmed.');
         } else {
           this.log.warn('Changes do not (yet?) appear to have propagated to the carrier api.');
@@ -909,8 +1140,15 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
       } as InfinityConfigInput;
     };
 
-    this.mutations.push(m);
-    this.push();
+    const request = ++this.modeRequests;
+    this.requestedMode = mode;
+    try {
+      await this.enqueue(m);
+    } finally {
+      if (request === this.modeRequests) {
+        this.requestedMode = undefined;
+      }
+    }
   }
 
   async setZoneActivityHold(
@@ -931,8 +1169,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
       } as InfinityZoneConfigInput;
     };
 
-    this.mutations.push(m);
-    this.push();
+    await this.enqueue(m);
   }
 
   async setZoneActivityManualHold(
@@ -1008,8 +1245,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
       } as InfinityZoneConfigInput;
     };
 
-    this.mutations.push(m1, m2);
-    this.push();
+    await this.enqueue(m1, m2);
   }
 
   async setHumidityConfig(
@@ -1079,8 +1315,7 @@ export class SystemConfigModelGraphQL extends SystemConfigModelReadOnlyGraphQL {
       return input;
     };
 
-    this.mutations.push(m);
-    this.push();
+    await this.enqueue(m);
   }
 }
 

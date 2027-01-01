@@ -522,13 +522,44 @@ describe('ACService', () => {
         );
       });
 
-      test('SET in AUTO mode returns early (no-op)', async () => {
+      test('SET alone in AUTO mode is refused, and nothing is sent', async () => {
         system.config.getMode.mockResolvedValue(SYSTEM_MODE.AUTO);
         system.config.getUnits.mockResolvedValue('F');
-        const service = wrapACService(platform, context);
+        const service = wrapACService(platform, { ...context, zone: 'alone' });
         const onSet = getOnSetHandler(service, MockCharacteristic.TargetTemperature);
-        await onSet(22);
+        await expect(onSet(22)).rejects.toThrow(MockHapStatusError);
         expect(system.config.setZoneActivityManualHold).not.toHaveBeenCalled();
+      });
+
+      test('SET in AUTO mode along with the range is accepted, and only the range is sent', async () => {
+        system.config.getMode.mockResolvedValue(SYSTEM_MODE.AUTO);
+        system.config.getUnits.mockResolvedValue('F');
+        const service = wrapACService(platform, { ...context, zone: 'range' });
+        const setHeat = getOnSetHandler(service, MockCharacteristic.HeatingThresholdTemperature);
+        const setTarget = getOnSetHandler(service, MockCharacteristic.TargetTemperature);
+        await Promise.all([setTarget(22), setHeat(20)]);
+        expect(system.config.setZoneActivityManualHold).toHaveBeenCalledTimes(1);
+        expect(system.config.setZoneActivityManualHold).toHaveBeenCalledWith(
+          'range',
+          null,
+          convertCharTemp2SystemTemp(20, 'F'),
+          '',
+        );
+      });
+
+      test('SET sent with a change to HEAT uses the new mode, not the current one', async () => {
+        system.config.getMode.mockResolvedValue(SYSTEM_MODE.AUTO);
+        system.config.getRequestedMode.mockReturnValue(SYSTEM_MODE.HEAT);
+        system.config.getUnits.mockResolvedValue('F');
+        const service = wrapACService(platform, { ...context, zone: 'scene' });
+        const onSet = getOnSetHandler(service, MockCharacteristic.TargetTemperature);
+        await onSet(21);
+        expect(system.config.setZoneActivityManualHold).toHaveBeenCalledWith(
+          'scene',
+          null,
+          convertCharTemp2SystemTemp(21, 'F'),
+          '',
+        );
       });
 
       test('SET in unknown mode throws HapStatusError', async () => {

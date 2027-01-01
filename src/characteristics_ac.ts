@@ -85,6 +85,12 @@ class CurrentTemp extends ThermostatCharacteristicWrapper {
   };
 }
 
+// When the heating or cooling temperature of a zone was last set from HomeKit.
+const rangeSetAt = new Map<string, number>();
+// HomeKit sends the single target temperature together with the range.
+const RANGE_COMPANION_WAIT_MS = 300;
+const RANGE_COMPANION_WINDOW_MS = 2000;
+
 class CoolSetpoint extends ThermostatCharacteristicWrapper {
   ctype = this.Characteristic.CoolingThresholdTemperature;
   get = async () => {
@@ -95,6 +101,7 @@ class CoolSetpoint extends ThermostatCharacteristicWrapper {
   };
 
   set = async (value: CharacteristicValue) => {
+    rangeSetAt.set(`${this.context.serialNumber}:${this.context.zone}`, Date.now());
     return await this.system.config.setZoneActivityManualHold(
       this.context.zone,
       convertCharTemp2SystemTemp(value, await this.system.config.getUnits()),
@@ -116,6 +123,7 @@ class HeatSetpoint extends ThermostatCharacteristicWrapper {
   };
 
   set = async (value: CharacteristicValue) => {
+    rangeSetAt.set(`${this.context.serialNumber}:${this.context.zone}`, Date.now());
     return await this.system.config.setZoneActivityManualHold(
       this.context.zone,
       null,
@@ -158,7 +166,12 @@ class GeneralSetpoint extends ThermostatCharacteristicWrapper {
 
   set = async (value: CharacteristicValue) => {
     const svalue = convertCharTemp2SystemTemp(value, await this.system.config.getUnits());
-    const mode = await this.system.config.getMode();
+    // A mode change sent with this temperature decides what it applies to.
+    let mode = this.system.config.getRequestedMode() ?? await this.system.config.getMode();
+    if (mode === SYSTEM_MODE.AUTO) {
+      await new Promise(r => setTimeout(r, RANGE_COMPANION_WAIT_MS));
+      mode = this.system.config.getRequestedMode() ?? mode;
+    }
     switch (mode) {
       case SYSTEM_MODE.COOL:
         return await this.system.config.setZoneActivityManualHold(
@@ -174,9 +187,16 @@ class GeneralSetpoint extends ThermostatCharacteristicWrapper {
           svalue,
           await this.getHoldTime(),
         );
-      case SYSTEM_MODE.AUTO:
-        // For auto mode, Cool/Heat setpoints are used
-        return;
+      case SYSTEM_MODE.AUTO: {
+        // In auto mode the heating and cooling temperatures carry the change.
+        // HomeKit sends this one along with them, and then there is nothing
+        // more to do. Sent alone, it would change nothing, so say so.
+        const since_range_set = Date.now() - (rangeSetAt.get(`${this.context.serialNumber}:${this.context.zone}`) ?? -Infinity);
+        if (since_range_set >= 0 && since_range_set <= RANGE_COMPANION_WINDOW_MS) {
+          return;
+        }
+        throw new Error('in auto mode, set the heating and cooling temperatures. A single target temperature changes nothing');
+      }
       default:
         this.log.error(`Don't know how to set target temp for mode '${mode}'. Report bug: https://bit.ly/3igbU7D`);
         throw new this.platform.api.hap.HapStatusError(this.platform.api.hap.HAPStatus.INVALID_VALUE_IN_REQUEST);
